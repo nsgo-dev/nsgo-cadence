@@ -1,0 +1,13 @@
+appName:
+  message: Cadence
+  description: The app's name, which its packages list it under in each language.
+sections:
+  message: Sections
+  description: The name assistive technology gives the list of the app's top-level sections.
+today: Today
+focus: Focus
+statistics: Statistics
+settings: Settings
+nothingYet:
+  message: Nothing here yet
+  description: What a section shows before it has any content.

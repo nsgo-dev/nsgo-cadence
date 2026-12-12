@@ -4,4 +4,54 @@ today: 今天
 focus: 专注
 statistics: 统计
 settings: 设置
-nothingYet: 这里还没有内容
+
+newHabit: 新建习惯
+editHabit: 编辑习惯
+noHabits: 还没有习惯
+nothingDue: 今天没有待打卡的习惯
+doneToday: "今天 {done, number}/{target, number}"
+doneThisWeek: "本周 {done, number}/{target, number}"
+edit: 编辑{name}
+
+name: 名称
+icon: 图标
+color: 颜色
+repeat: 重复
+everyDay: 每天
+everyWeek: 每周
+target: 目标
+timesADay: "每天 {count, number} 次"
+timesAWeek: "每周 {count, number} 次"
+reminder: 提醒
+reminderTime: 时间
+save: 保存
+cancel: 取消
+deleteHabit: 删除习惯
+deleteHabitTitle: 删除“{name}”？
+deleteHabitDetail: 它的打卡记录也会一起删除。
+delete: 删除
+
+length: 时长
+minutes: "{count, number} 分钟"
+habit: 习惯
+noHabit: 不关联习惯
+start: 开始
+pause: 暂停
+resume: 继续
+finish: 结束
+paused: 已暂停
+
+streaks: 连续打卡
+streakDays: "当前 {current, number} 天 · 最长 {longest, number} 天"
+streakWeeks: "当前 {current, number} 周 · 最长 {longest, number} 周"
+checkIns: 打卡
+checkInsOn: "{date}：{count, plural, =0 {没有打卡} other {打卡 # 次}}"
+completion: 近 30 天完成率
+focusTime: 近 7 天专注时长
+noStatistics: 还没有统计数据
+
+reminders: 提醒
+language: 语言
+systemLanguage: 跟随系统
+english: English
+simplifiedChinese: 简体中文

@@ -26,11 +26,12 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 
 ## Building a look
 
-- Build on `base`, NSGo's unstyled components, and style them for the design language. NSGo's own `ui` package is close to the web look, so `look/web` may wrap it with a shadcn/ui theme file. The other looks don't use it.
+- Build on `base`, NSGo's unstyled components, and style them for the design language. NSGo's own `ui` package is close to the web look, so `look/web` wraps it with shadcn/ui's neutral theme in `theme.yaml`. The other looks don't use it.
 - Use the platform's native control where NSGo offers one, as `mobile.TabBar` with Liquid Glass on iOS or Material on Android, and `core.SystemSwitch`.
 - Follow the system's light and dark appearance, and read colors where NSGo reruns styles, so a change restyles in place.
 - Take motion from the design language as well, such as springs on Apple platforms and Material's expressive motion on Android.
-- Replace a component's `look/internal/plain` placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
+- A look embeds `plain.Look` and overrides each component as it draws it. Replace a placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
+- Keep the test IDs the contract's comments name, such as each option's, so the screens' tests run in every look.
 
 ## Shells
 

@@ -8,6 +8,56 @@ today: Today
 focus: Focus
 statistics: Statistics
 settings: Settings
-nothingYet:
-  message: Nothing here yet
-  description: What a section shows before it has any content.
+
+newHabit: New habit
+editHabit: Edit habit
+noHabits: No habits yet
+nothingDue: Nothing due today
+doneToday: "{done, number}/{target, number} today"
+doneThisWeek: "{done, number}/{target, number} this week"
+edit:
+  message: Edit {name}
+  description: The name assistive technology gives the button that opens a habit in the editor.
+
+name: Name
+icon: Icon
+color: Color
+repeat: Repeat
+everyDay: Every day
+everyWeek: Every week
+target: Target
+timesADay: "{count, plural, one {# time a day} other {# times a day}}"
+timesAWeek: "{count, plural, one {# time a week} other {# times a week}}"
+reminder: Reminder
+reminderTime: Time
+save: Save
+cancel: Cancel
+deleteHabit: Delete habit
+deleteHabitTitle: Delete “{name}”?
+deleteHabitDetail: Its check-ins are deleted with it.
+delete: Delete
+
+length: Length
+minutes: "{count, number} min"
+habit: Habit
+noHabit: No habit
+start: Start
+pause: Pause
+resume: Resume
+finish: Finish
+paused: Paused
+
+streaks: Streaks
+streakDays: "{current, plural, one {# day} other {# days}} · best {longest, plural, one {# day} other {# days}}"
+streakWeeks: "{current, plural, one {# week} other {# weeks}} · best {longest, plural, one {# week} other {# weeks}}"
+checkIns: Check-ins
+checkInsOn: "{date}: {count, plural, =0 {no check-ins} one {# check-in} other {# check-ins}}"
+completion: Completion, last 30 days
+focusTime: Focus, last 7 days
+noStatistics: No statistics yet
+
+reminders: Reminders
+language: Language
+systemLanguage: System
+english: English
+simplifiedChinese: 简体中文

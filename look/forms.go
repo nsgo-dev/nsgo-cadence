@@ -14,7 +14,8 @@ type Field struct {
 // Render implements core.Node.
 func (f Field) Render(cx *core.Scope) core.Node { return use(cx).Field(cx, f) }
 
-// Option is one choice of a Choice or a Select.
+// Option is one choice of a Choice or a Select, whose test ID is the
+// component's TestID, a dash and its ID.
 type Option struct {
 	ID   string
 	Text func() string
@@ -68,7 +69,8 @@ type MarkChoice struct {
 func (m MarkChoice) Render(cx *core.Scope) core.Node { return use(cx).MarkChoice(cx, m) }
 
 // Stepper sets a whole number from Min to Max a step at a time. Text says
-// the value in words, where the look shows it.
+// the value in words, where the look shows it. Its buttons' test IDs are
+// TestID and -minus or -plus.
 type Stepper struct {
 	Label    func() string
 	Text     func() string

@@ -85,7 +85,7 @@ func (Look) CheckRow(cx *core.Scope, r look.CheckRow) core.Node {
 		if r.Progress == nil {
 			return 0
 		}
-		return float32(r.Progress())
+		return 100 * float32(r.Progress())
 	}
 	color := func() core.Color {
 		if r.Mark == nil {
@@ -141,7 +141,7 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 		press = func() { asking.Set(true) }
 	}
 	button := ui.Button{TestID: b.TestID, TextFunc: b.Text, Disabled: b.Disabled, OnPress: press, Variant: ui.ButtonOutline,
-		Style: core.Style{Height: core.Pt(36), Padding: core.Edges{Left: 16, Right: 16}}, TextStyle: core.Style{FontSize: 14, FontWeight: ui.Medium}}
+		Size: ui.SizeLarge, Style: core.Style{Height: core.Pt(36), AlignSelf: core.AlignStart}, TextStyle: core.Style{FontWeight: ui.Medium}}
 	if svg, ok := icons[b.Icon]; ok {
 		button.Icon, button.IconSize = svg, 16
 	}
@@ -183,7 +183,7 @@ func (Look) Empty(cx *core.Scope, e look.Empty) core.Node {
 }
 
 // Sheet is a dialog, its actions at the end of its footer; on a narrow
-// window ui opens it as a sheet from the bottom.
+// window ui opens it as a sheet from the bottom, its actions stacked.
 func (Look) Sheet(cx *core.Scope, s look.Sheet) core.Node {
 	return ui.Dialog{TestID: s.TestID, Open: s.Open, TitleFunc: s.Title, LabelFunc: s.Title,
 		OnOpenChange: func(open bool, _ base.Reason) {
@@ -191,7 +191,11 @@ func (Look) Sheet(cx *core.Scope, s look.Sheet) core.Node {
 				s.OnClose()
 			}
 		},
-		Children: []core.Node{core.View{Class: "gap-5", Children: s.Children}},
-		Footer:   s.Actions,
+		// The fields scroll where the window has no room for them all, leaving
+		// room for the title and the actions.
+		Children: []core.Node{core.Scroll{Class: "shrink", StyleFunc: func() core.Style {
+			return core.Style{MaxHeight: core.Pt(max(cx.Env().Window().Height-200, 160))}
+		}, Children: []core.Node{core.View{Class: "gap-5 py-1", Children: s.Children}}}},
+		Footer: s.Actions,
 	}
 }

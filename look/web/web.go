@@ -113,9 +113,10 @@ func (Look) Shell(cx *core.Scope, s look.Shell) core.Node {
 // scrolls in a centered column.
 func (Look) Page(cx *core.Scope, p look.Page) core.Node {
 	return core.View{TestID: p.TestID, Class: "flex-1", Children: []core.Node{
-		core.View{Class: "h-14 shrink-0 flex-row items-center gap-2 border-b border-border px-4 md:px-6", Children: append([]core.Node{
+		core.View{Class: "h-14 shrink-0 flex-row items-center gap-2 border-b border-border px-4 md:px-6", Children: []core.Node{
 			core.Text{ContentFunc: p.Title, Role: core.RoleHeader, Class: "flex-1 text-lg font-semibold"},
-		}, p.Actions...)},
+			core.View{Class: "flex-row items-center gap-2", Children: p.Actions},
+		}},
 		core.Scroll{Class: "flex-1", Children: []core.Node{
 			core.View{Class: "w-full max-w-3xl self-center gap-6 p-4 md:p-6", Children: p.Children},
 		}},

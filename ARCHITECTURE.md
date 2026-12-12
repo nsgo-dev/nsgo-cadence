@@ -8,12 +8,12 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 | --- | --- |
 | `nsgo.yaml`, `main.go` | The project file and the entry point, which hands the selected look to the screens |
 | `model/` | Habits, check-ins, focus sessions, streaks and statistics, in plain Go |
-| `store/` | Keeps the model in the app's storage, migrates older versions and gives it to the screens as signals |
+| `store/` | Keeps the model and the settings in the app's storage, migrates older versions and gives them to the screens as signals |
 | `screens/` | Today, the habit editor, focus, statistics and settings, written against `look` |
 | `look/` | The contract: the components and the navigation shell every look provides |
 | `look/apple`, `look/material`, `look/fluent`, `look/adwaita`, `look/web`, `look/harmony`, `look/weui` | One design language each |
 | `look/selected/` | Picks the platform's look by build constraint |
-| `look/internal/plain` | A placeholder of every component on `base`, which a look draws until it has its own |
+| `look/internal/plain` | A placeholder of every component on `base`, which a look embeds and draws until it has its own |
 | `services/` | Notifications, widgets, Live Activities, haptics, tray and global shortcuts, each a no-op where the platform lacks it |
 | `resources/` | What every package carries: the message catalogs in English and Simplified Chinese (`resources/locales`) and other files read at run time |
 | `assets/` | The app icon: an Icon Composer project, and a PNG exported from it for the targets that cannot use one |
@@ -37,7 +37,8 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 ## Data and state
 
 - All data lives in the app's own NSGo storage on the device, as versioned JSON. NSGo caps it at 5 MB, far more than years of check-ins need.
-- `store/` is the only writer. Screens read the model through the store's signals.
+- `store/` is the only writer. Screens read the model and the settings through the store's signals.
+- Settings live apart from the model, so neither's version moves with the other.
 - A version newer than the app's own is left untouched: the store refuses changes rather than overwrite it.
 - The watch app keeps its own store. Nothing syncs between devices.
 - Widgets and Live Activities receive what they show from the app. They never read the store.

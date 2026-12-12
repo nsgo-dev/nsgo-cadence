@@ -13,7 +13,7 @@ func (Look) Countdown(cx *core.Scope, c look.Countdown) core.Node {
 	const size = 240
 	return core.View{TestID: c.TestID, Class: "items-center py-4", Children: []core.Node{
 		core.View{Class: "size-60 items-center justify-center", Children: []core.Node{
-			ui.ProgressRing{Size: size, LineWidth: 8, Value: func() float32 { return float32(c.Progress()) },
+			ui.ProgressRing{Size: size, LineWidth: 8, Value: func() float32 { return 100 * float32(c.Progress()) },
 				Tint: func() core.Color { return cx.Palette().Accent }},
 			core.View{Class: "absolute inset-0 items-center justify-center gap-1", Children: []core.Node{
 				core.Text{ContentFunc: c.Text, Class: "text-5xl font-semibold tabular-nums tracking-tight"},
@@ -83,12 +83,14 @@ func (Look) Chart(cx *core.Scope, c look.Chart) core.Node {
 	return core.View{TestID: c.TestID, LabelFunc: c.Label, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
 		var columns []core.Node
 		for _, b := range c.Bars() {
+			bar := []core.Node{core.View{Class: "w-full max-w-10 rounded-t-md", Style: core.Style{Height: core.Pct(float32(80 * b.Value)), MinHeight: core.Pt(2)},
+				StyleFunc: func() core.Style { return core.Style{Background: cx.Palette().Colors["chart-1"]} }}}
+			// An empty bar's value is left to assistive technology.
+			if b.Value > 0 {
+				bar = append([]core.Node{core.Text{Content: b.Text, Class: "w-16 text-center text-xs text-muted-foreground tabular-nums", MaxLines: 1}}, bar...)
+			}
 			columns = append(columns, core.View{Class: "flex-1 items-center gap-2", Label: b.Label + " " + b.Text, Children: []core.Node{
-				core.View{Class: "h-40 w-full items-center justify-end gap-1", Children: []core.Node{
-					core.Text{Content: b.Text, Class: "text-xs text-muted-foreground tabular-nums", MaxLines: 1},
-					core.View{Class: "w-full max-w-10 rounded-t-md", Style: core.Style{Height: core.Pct(float32(80 * b.Value)), MinHeight: core.Pt(2)},
-						StyleFunc: func() core.Style { return core.Style{Background: cx.Palette().Colors["chart-1"]} }},
-				}},
+				core.View{Class: "h-40 w-full items-center justify-end gap-1", Children: bar},
 				core.Text{Content: b.Label, Class: "text-xs text-muted-foreground"},
 			}})
 		}

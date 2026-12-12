@@ -25,51 +25,49 @@ func statistics(cx *core.Scope) core.Node {
 	s := store.Use(cx)
 	open := openEditor.Use(cx)
 	hasHabits := func() bool { return len(s.Data().Habits) > 0 }
+	empty := func() bool { d := s.Data(); return len(d.Habits) == 0 && len(d.Focus) == 0 }
 	return look.Page{
 		Title: func() string { return locales.Statistics(cx) },
-		Children: []core.Node{core.Show{
-			When: func() bool { d := s.Data(); return len(d.Habits) == 0 && len(d.Focus) == 0 },
-			Then: func(cx *core.Scope) core.Node {
+		Children: []core.Node{
+			core.Show{When: empty, Then: func(cx *core.Scope) core.Node {
 				return look.Empty{TestID: "no-statistics", Title: func() string { return locales.NoStatistics(cx) }}
-			},
-			Else: func(cx *core.Scope) core.Node {
-				return core.View{Style: core.Style{Gap: 0}, Children: []core.Node{
-					core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
-						return look.Section{Title: func() string { return locales.Streaks(cx) }, Children: []core.Node{
-							core.Each(func() []model.Habit { return s.Data().Habits }, func(h model.Habit) string { return h.ID },
-								func(cx *core.Scope, h func() model.Habit, _ func() int) core.Node {
-									id := h().ID
-									return look.Row{TestID: "streak-" + id, Title: func() string { return h().Name },
-										Mark: func() look.Mark { return markOf(h()) },
-										Detail: func() string {
-											st := s.Streak(id)
-											if h().Period == model.Weekly {
-												return locales.StreakWeeks(cx, st.Current, st.Longest)
-											}
-											return locales.StreakDays(cx, st.Current, st.Longest)
-										},
-										OnPress: func() { open(id) }}
-								}),
-						}}
-					}},
-					core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
-						return look.Section{Title: func() string { return locales.CheckIns(cx) }, Children: []core.Node{
-							look.HeatMap{TestID: "heat-map", Label: func() string { return locales.CheckIns(cx) }, Days: func() []look.HeatDay { return heatDays(cx, s) }},
-						}}
-					}},
-					core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
-						return look.Section{Title: func() string { return locales.Completion(cx) }, Children: []core.Node{
-							look.Chart{TestID: "completion", Kind: look.ChartByCategory, Label: func() string { return locales.Completion(cx) },
-								Bars: func() []look.Bar { return completionBars(cx, s) }},
-						}}
-					}},
-					look.Section{Title: func() string { return locales.FocusTime(cx) }, Children: []core.Node{
-						look.Chart{TestID: "focus-time", Kind: look.ChartOverTime, Label: func() string { return locales.FocusTime(cx) },
-							Bars: func() []look.Bar { return focusBars(cx, s) }},
-					}},
+			}},
+			core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
+				return look.Section{Title: func() string { return locales.Streaks(cx) }, Children: []core.Node{
+					core.Each(func() []model.Habit { return s.Data().Habits }, func(h model.Habit) string { return h.ID },
+						func(cx *core.Scope, h func() model.Habit, _ func() int) core.Node {
+							id := h().ID
+							return look.Row{TestID: "streak-" + id, Title: func() string { return h().Name },
+								Mark: func() look.Mark { return markOf(h()) },
+								Detail: func() string {
+									st := s.Streak(id)
+									if h().Period == model.Weekly {
+										return locales.StreakWeeks(cx, st.Current, st.Longest)
+									}
+									return locales.StreakDays(cx, st.Current, st.Longest)
+								},
+								OnPress: func() { open(id) }}
+						}),
 				}}
-			},
-		}},
+			}},
+			core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
+				return look.Section{Title: func() string { return locales.CheckIns(cx) }, Children: []core.Node{
+					look.HeatMap{TestID: "heat-map", Label: func() string { return locales.CheckIns(cx) }, Days: func() []look.HeatDay { return heatDays(cx, s) }},
+				}}
+			}},
+			core.Show{When: hasHabits, Then: func(cx *core.Scope) core.Node {
+				return look.Section{Title: func() string { return locales.Completion(cx) }, Children: []core.Node{
+					look.Chart{TestID: "completion", Kind: look.ChartByCategory, Label: func() string { return locales.Completion(cx) },
+						Bars: func() []look.Bar { return completionBars(cx, s) }},
+				}}
+			}},
+			core.Show{When: func() bool { return !empty() }, Then: func(cx *core.Scope) core.Node {
+				return look.Section{Title: func() string { return locales.FocusTime(cx) }, Children: []core.Node{
+					look.Chart{TestID: "focus-time", Kind: look.ChartOverTime, Label: func() string { return locales.FocusTime(cx) },
+						Bars: func() []look.Bar { return focusBars(cx, s) }},
+				}}
+			}},
+		},
 	}
 }
 

@@ -37,8 +37,9 @@ type Row struct {
 func (r Row) Render(cx *core.Scope) core.Node { return use(cx).Row(cx, r) }
 
 // CheckRow is something the user checks off, such as a habit due today:
-// pressing it runs OnPress, and its edit action OnEdit. Progress is how
-// much of it is done, from 0 to 1, and Done whether it is complete.
+// pressing it runs OnPress, and its edit action, TestID and -edit,
+// OnEdit. Progress is how much of it is done, from 0 to 1, and Done
+// whether it is complete.
 type CheckRow struct {
 	Title     func() string
 	Detail    func() string

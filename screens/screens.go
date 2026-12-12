@@ -8,16 +8,19 @@ import (
 	"github.com/oneo-dev/test-project-07/look"
 	"github.com/oneo-dev/test-project-07/model"
 	"github.com/oneo-dev/test-project-07/resources/locales"
+	"github.com/oneo-dev/test-project-07/services"
 	"github.com/oneo-dev/test-project-07/store"
 )
 
 // Root returns the app's root drawn in l: the shell around its top-level
 // sections, which read the model through store.Use, and the habit editor
-// above them.
+// above them. The platform's services follow the same store.
 func Root(l look.Look) func(cx *core.Scope) core.Node {
 	return func(cx *core.Scope) core.Node {
 		look.Provide(cx, l)
-		store.Provide(cx, store.New(cx))
+		s := store.New(cx)
+		store.Provide(cx, s)
+		services.Start(cx, s)
 		return look.Shell{
 			Title: func() string { return locales.AppName(cx) },
 			Label: func() string { return locales.Sections(cx) },

@@ -37,6 +37,9 @@ deleteHabitTitle: Delete “{name}”?
 deleteHabitDetail: Its check-ins are deleted with it.
 delete: Delete
 
+progressWidget: Today's progress
+progressWidgetDescription: How many of today's habits you have checked in.
+
 length: Length
 minutes: "{count, number} min"
 habit: Habit

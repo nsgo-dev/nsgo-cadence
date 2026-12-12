@@ -24,22 +24,25 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 
 // looks are those the screens are tested in, each on the devices whose
-// forms it has: the web look; the Apple look on an iPhone, with the
-// system's tab bar, on a Mac, with a sidebar, and on a watch, with a
-// vertical page list; and the Material look on an Android phone, with
-// the system's navigation bar, and on a tablet, with a navigation rail.
+// forms it has and on the targets, by name's prefix, that ship it: the
+// web look; the Apple look on an iPhone, with the system's tab bar, on a
+// Mac, with a sidebar, and on a watch, with a vertical page list; the
+// Material look on an Android phone, with the system's navigation bar,
+// and on a tablet, with a navigation rail; and the Fluent look on
+// Windows, with its navigation pane open.
 var looks = []struct {
-	name string
-	look look.Look
-	opts []nsgotest.Option
+	name   string
+	target string
+	look   look.Look
+	opts   []nsgotest.Option
 }{
-	{"web", web.Look{}, nil},
-	{"iphone", apple.Look{}, []nsgotest.Option{iPhone}},
-	{"mac", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
-	{"watch", apple.Look{}, []nsgotest.Option{watch, nsgotest.Size(187, 223)}},
-	{"android", material.Look{}, []nsgotest.Option{androidPhone}},
-	{"android-tablet", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
-	{"windows", fluent.Look{}, []nsgotest.Option{windows, nsgotest.Size(1280, 800)}},
+	{"web", "web", web.Look{}, nil},
+	{"iphone", "ios", apple.Look{}, []nsgotest.Option{iPhone}},
+	{"mac", "macos", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
+	{"watch", "watchos", apple.Look{}, []nsgotest.Option{watch, nsgotest.Size(187, 223)}},
+	{"android", "android", material.Look{}, []nsgotest.Option{androidPhone}},
+	{"android-tablet", "android", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
+	{"windows", "windows", fluent.Look{}, []nsgotest.Option{windows, nsgotest.Size(1280, 800)}},
 }
 
 var (
@@ -58,6 +61,10 @@ var (
 // desktop's.
 func eachLook(t *testing.T, test func(t *testing.T, app *nsgotest.App), opts ...nsgotest.Option) {
 	for _, l := range looks {
+		// A target is the device it runs on, so it tests only its own.
+		if target := nsgotest.Target(); target != "" && !strings.HasPrefix(target, l.target) {
+			continue
+		}
 		t.Run(l.name, func(t *testing.T) {
 			opts := append(append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts()}, l.opts...), opts...)
 			test(t, nsgotest.Start(t, Root(l.look), opts...))
@@ -512,8 +519,8 @@ func TestMaterialFollowsDynamicColors(t *testing.T) {
 // opens it over the content until the user picks a section; the
 // sections keep their state throughout.
 func TestFluentShell(t *testing.T) {
-	if nsgotest.Target() != "" {
-		t.Skip("a target's window keeps its size")
+	if target := nsgotest.Target(); target != "" && target != "windows" {
+		t.Skip("a target other than Windows is the device it runs on")
 	}
 	app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), windows, nsgotest.Size(1280, 800))
 	app.Find("text:Cadence")
@@ -546,8 +553,8 @@ func TestFluentShell(t *testing.T) {
 // TestFluentFollowsAppearance draws the Fluent look in the system's light
 // or dark appearance.
 func TestFluentFollowsAppearance(t *testing.T) {
-	if nsgotest.Target() != "" {
-		t.Skip("a target is the device it runs on")
+	if target := nsgotest.Target(); target != "" && target != "windows" {
+		t.Skip("a target other than Windows is the device it runs on")
 	}
 	for _, dark := range []bool{false, true} {
 		app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop, Dark: dark}))

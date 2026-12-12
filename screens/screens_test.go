@@ -11,6 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
 	"github.com/oneo-dev/test-project-07/look"
+	"github.com/oneo-dev/test-project-07/look/adwaita"
 	"github.com/oneo-dev/test-project-07/look/apple"
 	"github.com/oneo-dev/test-project-07/look/fluent"
 	"github.com/oneo-dev/test-project-07/look/material"
@@ -28,8 +29,9 @@ var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 // web look; the Apple look on an iPhone, with the system's tab bar, on a
 // Mac, with a sidebar, and on a watch, with a vertical page list; the
 // Material look on an Android phone, with the system's navigation bar,
-// and on a tablet, with a navigation rail; and the Fluent look on
-// Windows, with its navigation pane open.
+// and on a tablet, with a navigation rail; the Fluent look on Windows,
+// with its navigation pane open; and the Adwaita look on Linux, with its
+// split view.
 var looks = []struct {
 	name   string
 	target string
@@ -43,6 +45,7 @@ var looks = []struct {
 	{"android", "android", material.Look{}, []nsgotest.Option{androidPhone}},
 	{"android-tablet", "android", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
 	{"windows", "windows", fluent.Look{}, []nsgotest.Option{windows, nsgotest.Size(1280, 800)}},
+	{"linux", "linux", adwaita.Look{}, []nsgotest.Option{linux, nsgotest.Size(1280, 800)}},
 }
 
 var (
@@ -55,6 +58,7 @@ var (
 	androidTablet = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet})
 
 	windows = nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop})
+	linux   = nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop})
 )
 
 // eachLook runs test in each look, on a phone's window or, with wide, a
@@ -306,10 +310,12 @@ func TestSettings(t *testing.T) {
 	})
 }
 
-// TestKeepsSettings starts the app again on what the first run stored.
+// TestKeepsSettings starts the app again on what the first run stored,
+// in a desktop's window: on the Linux target, the web look's bottom bar,
+// which a phone's window shows, takes no presses.
 func TestKeepsSettings(t *testing.T) {
 	stored := map[string]string{}
-	first := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"))
+	first := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"), nsgotest.Size(1280, 800))
 	first.Press("id:tab-settings")
 	first.Press("id:language-zh-Hans")
 	first.Press("id:reminders")
@@ -318,7 +324,7 @@ func TestKeepsSettings(t *testing.T) {
 		v, _ := first.Storage().GetItem(k)
 		stored[k] = v
 	}
-	again := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"), nsgotest.Storage(stored))
+	again := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"), nsgotest.Size(1280, 800), nsgotest.Storage(stored))
 	again.Find("id:tab-today >> text:今天")
 	again.Press("id:tab-settings")
 	if again.Find("id:reminders").Props.Checked {
@@ -559,6 +565,69 @@ func TestFluentFollowsAppearance(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop, Dark: dark}))
 		if got := app.Find("id:today").Parent.Parent.Parent.Style.Background.Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the window is dark %v", dark, got)
+		}
+	}
+}
+
+// TestAdwaitaShell shows the view switcher in the header bar, moves it to
+// a bar along the bottom of a narrow window and a split view's sidebar on
+// a wide one, and keeps the sections' state throughout.
+func TestAdwaitaShell(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && target != "linux" {
+		t.Skip("a target other than Linux is the device it runs on")
+	}
+	app := nsgotest.Start(t, Root(adwaita.Look{}), nsgotest.Locale("en"), linux, nsgotest.Size(880, 680))
+	if app.Exists("text:Cadence") {
+		t.Error("a window narrower than the split view shows the sidebar")
+	}
+	if y := origin(app.Find("id:tab-focus")).Y; y > 47 {
+		t.Fatalf("the view switcher is at %v, want it in the header bar", y)
+	}
+	app.Press("id:tab-focus")
+	app.Press("id:focus-length-15")
+
+	app.Resize(400, 700)
+	app.Settle()
+	if y := origin(app.Find("id:tab-focus")).Y; y < 600 {
+		t.Fatalf("a narrow window's view switcher is at %v, want it along the bottom", y)
+	}
+	app.Press("id:tab-today")
+	app.Find("id:new-habit")
+	app.Press("id:tab-focus")
+	app.Find("id:focus >> text:15:00")
+
+	app.Resize(1280, 800)
+	app.Settle()
+	app.Find("text:Cadence")
+	if x := origin(app.Find("id:tab-today")).X; x > 280 {
+		t.Fatalf("a wide window's sidebar is at %v, want it on the left", x)
+	}
+	app.Find("id:focus >> text:15:00")
+	app.Press("id:tab-today")
+	app.Press("id:tab-focus")
+	app.Find("id:focus >> text:15:00")
+}
+
+// origin is where v is in the window.
+func origin(v *nsgotest.View) core.Point {
+	var p core.Point
+	for ; v != nil; v = v.Parent {
+		p.X += v.Frame.Origin.X
+		p.Y += v.Frame.Origin.Y
+	}
+	return p
+}
+
+// TestAdwaitaFollowsAppearance draws the Adwaita look in the system's
+// light or dark appearance.
+func TestAdwaitaFollowsAppearance(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && target != "linux" {
+		t.Skip("a target other than Linux is the device it runs on")
+	}
+	for _, dark := range []bool{false, true} {
+		app := nsgotest.Start(t, Root(adwaita.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, Dark: dark}))
+		if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
 			t.Errorf("with the dark appearance %v, the window is dark %v", dark, got)
 		}
 	}

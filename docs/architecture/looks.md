@@ -30,7 +30,10 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 - Use the platform's native control where NSGo offers one, as `mobile.TabBar` with Liquid Glass on iOS or Material on Android, and `core.SystemSwitch`.
 - Follow the system's light and dark appearance, and read colors where NSGo reruns styles, so a change restyles in place.
 - The Material look takes the device's dynamic colors where Android has them, and Material 3's baseline scheme elsewhere. Habits keep the colors their user chose.
-- Windows draws Mica only behind a window started with it, so the Fluent look gives `nsgo.Run` its window options through `look/selected`'s `Options`, and leaves its background clear while the window shows the material.
+- A look that needs its window opened a certain way gives `nsgo.Run` its options through `look/selected`'s `Options`.
+- Windows draws Mica only behind a window started with it, so the Fluent look asks for it there and leaves its background clear while the window shows the material.
+- libadwaita windows have no system title bar, so the Adwaita look opens without one. Each pane draws its own header bar, and NSGo places GNOME's window buttons as the desktop's layout puts them.
+- The Adwaita look takes upstream libadwaita's colors and GNOME's default blue accent. Distributions restyle libadwaita, as Ubuntu does with Yaru, and NSGo does not report the user's accent color on Linux, so neither shows yet.
 - Take motion from the design language as well, such as springs on Apple platforms and Material's expressive motion on Android.
 - A look embeds `plain.Look` and overrides each component as it draws it. Replace a placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
 - On a device, `nsgo test -target` runs the screens' tests only in the looks that target ships.
@@ -45,7 +48,7 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 | `apple` | A Liquid Glass tab bar on iPhone, a sidebar on iPad and Mac, and a vertical page list on the watch |
 | `material` | A navigation bar on phones and a navigation rail on wide windows |
 | `fluent` | A left navigation pane |
-| `adwaita` | A view switcher in the header bar, and a split view on wide windows |
+| `adwaita` | A view switcher in the header bar, a bar along the bottom on narrow windows, and a split view on wide windows |
 | `web` | A sidebar that collapses into a bottom bar on narrow windows |
 | `harmony` | A bottom tab bar |
 | `weui` | A bottom tab bar |

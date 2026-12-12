@@ -14,8 +14,11 @@ import (
 func (Look) Countdown(cx *core.Scope, c look.Countdown) core.Node {
 	m := sizes(cx)
 	size, figures, line := core.Points(300), core.Points(72), float32(10)
-	if m.mac {
+	switch {
+	case m.mac:
 		size, figures, line = 240, 56, 8
+	case m.watch:
+		size, figures, line = 150, 34, 8
 	}
 	draw := func(d *core.Drawing, s core.Size) {
 		dia := float32(min(s.Width, s.Height))
@@ -51,6 +54,10 @@ var heatOpacity = [5]float32{0, 0.35, 0.6, 0.8, 1}
 // HeatMap is a column of rounded squares for each week, the busier days
 // in deeper green, as Fitness draws a streak's days.
 func (Look) HeatMap(cx *core.Scope, h look.HeatMap) core.Node {
+	gap := core.Points(3)
+	if sizes(cx).watch {
+		gap = 2
+	}
 	return cell(cx, core.Style{}, core.View{TestID: h.TestID, LabelFunc: h.Label, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
 		days := h.Days()
 		var weeks []core.Node
@@ -68,18 +75,38 @@ func (Look) HeatMap(cx *core.Scope, h look.HeatMap) core.Node {
 						return core.Style{Background: color(cx, "heat").Faded(heatOpacity[min(d.Level, 4)])}
 					}})
 			}
-			weeks = append(weeks, core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MaxWidth: core.Pt(18), Gap: 3}, Children: cells})
+			weeks = append(weeks, core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MaxWidth: core.Pt(18), Gap: gap}, Children: cells})
 		}
-		return core.View{Style: core.Style{Direction: core.Row, Gap: 3}, Children: weeks}
+		return core.View{Style: core.Style{Direction: core.Row, Gap: gap}, Children: weeks}
 	})}})
 }
 
 // Chart is a chart as Swift Charts draws one: rounded columns in the
 // accent over a baseline for a period each, with each column's value
 // above it, or, for things compared, a capsule bar in each one's color
-// under its name and value, as Screen Time draws them.
+// under its name and value, as Screen Time draws them. A watch, too
+// narrow for columns with their values, lays the periods' bars down.
 func (Look) Chart(cx *core.Scope, c look.Chart) core.Node {
 	m := sizes(cx)
+	if m.watch && c.Kind == look.ChartOverTime {
+		return cell(cx, core.Style{}, core.View{TestID: c.TestID, LabelFunc: c.Label, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
+			var rows []core.Node
+			for _, b := range c.Bars() {
+				rows = append(rows, core.View{Label: b.Label + " " + b.Text, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
+					core.Text{Content: b.Label, MaxLines: 1, Style: core.Style{Width: core.Pt(30), FlexShrink: core.NoShrink}, StyleFunc: textStyle(cx, m.caption, core.FontWeightNormal, true)},
+					core.View{Style: core.Style{FlexGrow: 1, Height: core.Pt(6), CornerRadius: 3, Overflow: core.Hidden},
+						StyleFunc: func() core.Style { return core.Style{Background: color(cx, "fill")} },
+						Children: []core.Node{core.View{Style: core.Style{Height: core.Pt(6), CornerRadius: 3, Width: core.Pct(float32(100 * b.Value))},
+							StyleFunc: func() core.Style { return core.Style{Background: cx.Palette().Accent} }}}},
+					core.Text{Content: b.Text, MaxLines: 1, Style: core.Style{Width: core.Pt(48), FlexShrink: core.NoShrink, TextAlign: core.TextAlignEnd},
+						StyleFunc: func() core.Style {
+							return core.Style{FontSize: m.caption, FontVariant: core.FontTabularNums, Color: cx.Palette().TextMuted}
+						}},
+				}})
+			}
+			return core.View{Style: core.Style{Gap: 8, Padding: core.Edges{Top: 2, Bottom: 2}}, Children: rows}
+		})}})
+	}
 	if c.Kind == look.ChartByCategory {
 		return cell(cx, core.Style{}, core.View{TestID: c.TestID, LabelFunc: c.Label, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
 			var rows []core.Node

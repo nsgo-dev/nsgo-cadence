@@ -26,8 +26,9 @@ func labelled(cx *core.Scope, label func() string, stacked bool, control core.No
 }
 
 // Field is a text field in a form's row: the text trailing its label on
-// an iPhone and an iPad, as Settings' fields are, and in a rounded,
-// bordered field on a Mac.
+// an iPhone and an iPad, as Settings' fields are, in a rounded, bordered
+// field on a Mac, and under its label on a watch, whose system opens its
+// own input when the row is tapped.
 func (Look) Field(cx *core.Scope, f look.Field) core.Node {
 	m := sizes(cx)
 	placeholder := f.Placeholder
@@ -44,8 +45,16 @@ func (Look) Field(cx *core.Scope, f look.Field) core.Node {
 				s.CornerRadius, s.Padding, s.Height = 6, core.Edges{Left: 6, Right: 6}, core.Pt(22)
 				s.Focus = &core.Style{OutlineWidth: 3, OutlineColor: cx.Palette().Focus}
 			}
+			if m.watch {
+				s.TextAlign = core.TextAlignStart
+			}
 			return s
 		}}
+	if m.watch {
+		input.Style.MinWidth = core.Pt(0)
+		return cell(cx, core.Style{Gap: 2}, core.Text{ContentFunc: func() string { return text(f.Label) },
+			StyleFunc: textStyle(cx, m.footnote, core.FontWeightNormal, true)}, input)
+	}
 	return cell(cx, core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, core.Text{ContentFunc: func() string { return text(f.Label) },
 		StyleFunc: textStyle(cx, m.body, core.FontWeightNormal, false)}, input)
 }
@@ -111,15 +120,23 @@ func segmented(cx *core.Scope, testID string, label func() string, options []loo
 }
 
 // Choice is a segmented control: under its label, as wide as the row,
-// on an iPhone and an iPad, and trailing its label on a Mac.
+// on an iPhone and an iPad, and trailing its label on a Mac. A watch has
+// none, so there it is an inline picker.
 func (Look) Choice(cx *core.Scope, c look.Choice) core.Node {
+	if sizes(cx).watch {
+		return watchChoice(cx, c)
+	}
 	return labelled(cx, c.Label, !sizes(cx).mac, segmented(cx, c.TestID, c.Label, c.Options, c.Selected, c.OnSelect))
 }
 
 // Select is a pop-up button trailing its label: the choice and an up and
 // down chevron, opening a menu of Liquid Glass whose choice is checked.
+// On a watch it is a row that pushes its options.
 func (Look) Select(cx *core.Scope, s look.Select) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		return watchSelect(cx, s)
+	}
 	rowHeight, radius := core.Points(44), core.Points(22)
 	if m.mac {
 		rowHeight, radius = 24, 12
@@ -207,8 +224,11 @@ func (Look) Select(cx *core.Scope, s look.Select) core.Node {
 func (Look) MarkChoice(cx *core.Scope, mc look.MarkChoice) core.Node {
 	m := sizes(cx)
 	size, glyph, dot, gap := core.Points(44), core.Points(20), core.Points(30), core.Points(12)
-	if m.mac {
+	switch {
+	case m.mac:
 		size, glyph, dot, gap = 28, 14, 18, 8
+	case m.watch:
+		size, glyph, dot, gap = 32, 16, 22, 6
 	}
 	var items []core.Node
 	if mc.Kind == look.MarkColors {
@@ -278,6 +298,19 @@ func (Look) Stepper(cx *core.Scope, s look.Stepper) core.Node {
 				step("plus", lucide.ChevronUp(), "+", high, at(1), core.Style{FlexGrow: 1}, 10),
 				step("minus", lucide.ChevronDown(), "−", low, at(-1), core.Style{FlexGrow: 1}, 10),
 			}}
+	} else if m.watch {
+		// Round buttons apart from each other, as a watch's are.
+		round := core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 15}
+		fill := func(svg *core.SVG, id, label string, disabled func() bool, press func()) core.Node {
+			b := step(id, svg, label, disabled, press, round, 16).(base.Button)
+			inner := b.StyleFunc
+			b.StyleFunc = func() core.Style { s := inner(); s.Background = color(cx, "fill"); return s }
+			return b
+		}
+		control = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, FlexShrink: core.NoShrink}, Children: []core.Node{
+			fill(lucide.Minus(), "minus", "−", low, at(-1)),
+			fill(lucide.Plus(), "plus", "+", high, at(1)),
+		}}
 	} else {
 		half := core.Style{Width: core.Pt(47), Height: core.Pt(32)}
 		control = core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, CornerRadius: 16, Overflow: core.Hidden, FlexShrink: core.NoShrink},
@@ -303,15 +336,18 @@ func (Look) Toggle(cx *core.Scope, t look.Toggle) core.Node {
 		},
 		Else: func(cx *core.Scope) core.Node {
 			width, height := core.Points(64), core.Points(28)
-			if m.mac {
+			switch {
+			case m.mac:
 				width, height = 38, 22
+			case m.watch:
+				width, height = 44, 26
 			}
 			return base.Switch{TestID: t.TestID, LabelFunc: t.Title, Checked: t.On, OnChange: t.OnChange,
 				Style: core.Style{Width: core.Pt(width), Height: core.Pt(height), CornerRadius: height / 2, Padding: core.Edges{Left: 2, Right: 2},
 					JustifyContent: core.JustifyCenter, Transition: quick},
 				StyleFunc: func() core.Style {
 					s := core.Style{Background: color(cx, "fillStrong")}
-					s.Checked = &core.Style{Background: cx.Palette().Colors["success"]}
+					s.Checked = &core.Style{Background: cx.Palette().Success}
 					if m.mac {
 						s.Checked = &core.Style{Background: cx.Palette().Accent}
 					}
@@ -336,9 +372,12 @@ func (Look) Toggle(cx *core.Scope, t look.Toggle) core.Node {
 
 // TimeField is its label beside the time on a gray capsule, as the
 // compact date picker shows it, each part of the time set by typing or
-// by the arrow keys.
+// by the arrow keys. On a watch, the Digital Crown sets it.
 func (Look) TimeField(cx *core.Scope, t look.TimeField) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		return watchTimeField(cx, t)
+	}
 	field := base.TimeField{TestID: t.TestID, Label: text(t.Label),
 		Value:    func() base.TimeOfDay { h, mm := t.Value(); return base.TimeOfDay{Hour: h, Minute: mm} },
 		OnChange: func(v base.TimeOfDay) { t.OnChange(v.Hour, v.Minute) },

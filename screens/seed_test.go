@@ -56,3 +56,22 @@ func seed(t *testing.T, lang string) map[string]string {
 	}
 	return map[string]string{"cadence": string(data)}
 }
+
+// focusing is stored with a focus session tied to the first habit under
+// way: started five minutes before t0, for 25.
+func focusing(t *testing.T, stored map[string]string) map[string]string {
+	var v struct {
+		Version int        `json:"version"`
+		Value   model.Data `json:"value"`
+	}
+	if err := json.Unmarshal([]byte(stored["cadence"]), &v); err != nil {
+		t.Fatal(err)
+	}
+	start := t0.Add(-5 * time.Minute)
+	v.Value.Focus = append(v.Value.Focus, model.FocusSession{ID: "now", HabitID: v.Value.Habits[0].ID, Start: start, Length: 25 * time.Minute, Resumed: start})
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return map[string]string{"cadence": string(data)}
+}

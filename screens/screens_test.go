@@ -24,9 +24,9 @@ var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 
 // looks are those the screens are tested in, each on the devices whose
 // forms it has: the web look; the Apple look on an iPhone, with the
-// system's tab bar, and on a Mac, with a sidebar; and the Material look
-// on an Android phone, with the system's navigation bar, and on a
-// tablet, with a navigation rail.
+// system's tab bar, on a Mac, with a sidebar, and on a watch, with a
+// vertical page list; and the Material look on an Android phone, with
+// the system's navigation bar, and on a tablet, with a navigation rail.
 var looks = []struct {
 	name string
 	look look.Look
@@ -35,6 +35,7 @@ var looks = []struct {
 	{"web", web.Look{}, nil},
 	{"iphone", apple.Look{}, []nsgotest.Option{iPhone}},
 	{"mac", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
+	{"watch", apple.Look{}, []nsgotest.Option{watch, nsgotest.Size(187, 223)}},
 	{"android", material.Look{}, []nsgotest.Option{androidPhone}},
 	{"android-tablet", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
 }
@@ -43,6 +44,7 @@ var (
 	iPhone = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone})
 	iPad   = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
 	mac    = nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop})
+	watch  = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomWatch})
 
 	androidPhone  = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	androidTablet = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet})
@@ -264,7 +266,7 @@ func TestStatistics(t *testing.T) {
 		app.Find("id:completion >> text:100%")
 		app.Find("id:focus-time")
 		// A row of the streaks opens its habit in the editor.
-		app.Press("text:Read")
+		app.Press("id:statistics >> text:Read")
 		if got := app.Find("id:habit-name").Text; got != "Read" {
 			t.Fatalf("the editor opened on %q, want Read", got)
 		}
@@ -432,4 +434,32 @@ func TestMaterialFollowsAppearance(t *testing.T) {
 			t.Errorf("with the dark appearance %v, the background is dark %v", dark, got)
 		}
 	}
+}
+
+// TestWatchPages shows a watch's sections as a vertical page list, and
+// keeps Focus on the screen as it shortens once a session starts, rather
+// than show the page after it.
+func TestWatchPages(t *testing.T) {
+	app := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), nsgotest.WallTime(t0), watch, nsgotest.Size(187, 223))
+	if app.Exists("text:Cadence") {
+		t.Error("a watch shows the sidebar")
+	}
+	show(app, "focus")
+	app.ScrollIntoView("id:focus-start")
+	app.Press("id:focus-start")
+	app.Find("id:focus-pause")
+	focus := app.Find("id:focus")
+	top, bottom := focus.Frame.Origin.Y, focus.Frame.Origin.Y+focus.Frame.Size.Height
+	if y := focus.Parent.Offset.Y; y < top || y+223 > bottom+0.5 {
+		t.Errorf("the list rests at %v, off Focus from %v to %v", y, top, bottom)
+	}
+
+	// The Digital Crown turns the part of a reminder's time last tapped.
+	show(app, "today")
+	app.Press("id:new-habit")
+	app.Press("id:habit-remind")
+	app.AccessibilityAction("id:habit-time-hour", core.ActionIncrement)
+	app.AccessibilityAction("id:habit-time-minute", core.ActionDecrement)
+	app.Find("id:habit-time-hour >> text:10")
+	app.Find("id:habit-time-minute >> text:59")
 }

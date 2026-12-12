@@ -46,9 +46,13 @@ func group(cx *core.Scope, children []core.Node) core.Node {
 
 // Section is an inset group of rows under its header: footnote type in
 // capitals and the secondary label color on an iPhone and an iPad, and a
-// bold label on a Mac, as each system's forms draw it.
+// bold label on a Mac, as each system's forms draw it. On a watch it is a
+// section of a list.
 func (Look) Section(cx *core.Scope, s look.Section) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		return watchSection(cx, s)
+	}
 	header := core.Show{When: func() bool { return text(s.Title) != "" }, Then: func(cx *core.Scope) core.Node {
 		if m.mac {
 			return core.Text{ContentFunc: s.Title, Role: core.RoleHeader, Style: core.Style{Padding: core.Edges{Left: 4, Bottom: 2}},
@@ -61,10 +65,21 @@ func (Look) Section(cx *core.Scope, s look.Section) core.Node {
 	return core.View{Style: core.Style{Gap: 8}, Children: []core.Node{header, group(cx, s.Children)}}
 }
 
-// rowStyle is a row of a group, highlighted while pressed, or a row
-// elsewhere.
+// rowStyle is a row of a group or of a watch's list, highlighted while
+// pressed, or a row elsewhere.
 func rowStyle(cx *core.Scope, pressable bool) (core.Style, func() core.Style) {
 	m := sizes(cx)
+	if placeKey.Use(cx) == inList {
+		s := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, MinHeight: core.Pt(m.rowHeight),
+			Padding: core.Edges{Top: 6, Bottom: 6, Left: m.inset, Right: m.inset}}
+		return s, func() core.Style {
+			st := platter(cx, m)
+			if pressable {
+				st.Pressed = &core.Style{Background: cx.Palette().SurfacePressed}
+			}
+			return st
+		}
+	}
 	if placeKey.Use(cx) != inGroup {
 		return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: m.inset * 0.75, MinHeight: core.Pt(m.rowHeight)}, nil
 	}
@@ -81,8 +96,11 @@ func rowStyle(cx *core.Scope, pressable bool) (core.Style, func() core.Style) {
 func markTile(cx *core.Scope, mark func() look.Mark) core.Node {
 	m := sizes(cx)
 	size, glyph, radius := core.Points(30), core.Points(18), core.Points(8)
-	if m.mac {
+	switch {
+	case m.mac:
 		size, glyph, radius = 22, 13, 6
+	case m.watch:
+		size, glyph = 24, 15
 	}
 	return core.View{Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: radius, BorderCurve: core.BorderCurveContinuous,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink, Color: core.RGB(0xffffff)},
@@ -203,20 +221,25 @@ func (Look) CheckRow(cx *core.Scope, r look.CheckRow) core.Node {
 		return habitColor(cx, r.Mark().Color)
 	}
 	title := []core.Node{}
-	if r.Mark != nil {
+	// A watch's row keeps its narrow width for the title; the circle
+	// already shows the habit's color.
+	if r.Mark != nil && !m.watch {
 		title = append(title, core.View{StyleFunc: func() core.Style { return core.Style{Color: tint()} }, Children: []core.Node{
 			core.Icon{SVGFunc: func() *core.SVG { return habitIcon(r.Mark().Icon) }, Style: core.Style{Width: core.Pt(m.small), Height: core.Pt(m.small)}},
 		}})
 	}
 	title = append(title, titled(cx, r.Title, r.Detail, done))
-	style, _ := rowStyle(cx, false)
+	style, styleFunc := rowStyle(cx, false)
 	var content []core.Node
 	if placeKey.Use(cx) == inGroup {
 		content = append(content, separator(cx, m.inset+m.check+m.inset*0.75))
 	}
 	infoSize := core.Points(44)
-	if m.mac {
+	switch {
+	case m.mac:
 		infoSize = 24
+	case m.watch:
+		infoSize = 28
 	}
 	content = append(content,
 		core.View{TestID: r.TestID, Role: core.RoleCheckbox, LabelFunc: r.Title, Checked: done,
@@ -233,15 +256,16 @@ func (Look) CheckRow(cx *core.Scope, r look.CheckRow) core.Node {
 			},
 			Children: []core.Node{icon(lucide.Info(), m.body+4)}},
 	)
-	return core.View{Style: style, Children: content}
+	return core.View{Style: style, StyleFunc: styleFunc, Children: content}
 }
 
 // Button is a button in the form of where it is: a capsule of Liquid
 // Glass in a toolbar, a circle for a symbol, tinted with the accent for
 // the primary action; a row of tinted text in a group, red for a
 // destructive one; and a large capsule elsewhere, filled with the accent
-// for the primary action. One that confirms asks with the system's
-// alert.
+// for the primary action. On a watch each is a capsule as wide as the
+// screen, a page's action a row of its symbol in the tint and its words.
+// One that confirms asks with the system's alert.
 func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 	m := sizes(cx)
 	at := placeKey.Use(cx)
@@ -262,6 +286,22 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 
 	switch at {
 	case inToolbar:
+		if m.watch {
+			children := []core.Node{label}
+			if svg != nil {
+				children = append([]core.Node{core.View{StyleFunc: func() core.Style { return core.Style{Color: cx.Palette().Accent} },
+					Children: []core.Node{icon(svg, m.body+2)}}}, children...)
+			}
+			return base.Button{TestID: b.TestID, LabelFunc: b.Text, Disabled: b.Disabled, OnPress: press,
+				Style: core.Style{MinHeight: core.Pt(m.control), Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8,
+					Padding: core.Edges{Left: m.inset, Right: m.inset}, FontSize: m.body, Transition: quick},
+				StyleFunc: func() core.Style {
+					s := platter(cx, m)
+					s.CornerRadius, s.Color = m.control/2, cx.Palette().Text
+					return dim(s)
+				},
+				Children: children}
+		}
 		size := core.Points(44)
 		if m.mac {
 			size = 28
@@ -310,8 +350,11 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 	style := core.Style{Height: core.Pt(m.control), MinWidth: core.Pt(m.control * 2.6), Direction: core.Row, AlignItems: core.AlignCenter,
 		JustifyContent: core.JustifyCenter, Gap: 8, Padding: core.Edges{Left: m.control * 0.5, Right: m.control * 0.5},
 		CornerRadius: m.control / 2, BorderCurve: core.BorderCurveContinuous, FontSize: m.body, FontWeight: core.FontWeightSemibold, Transition: quick}
-	if m.mac {
+	switch {
+	case m.mac:
 		style.MinWidth, style.Padding, style.FontWeight = core.Pt(80), core.Edges{Left: 14, Right: 14}, core.FontWeightNormal
+	case m.watch:
+		style.MinWidth, style.Padding, style.FontWeight = core.Pt(0), core.Edges{Left: 8, Right: 8}, core.FontWeightMedium
 	}
 	children := []core.Node{label}
 	if svg != nil {
@@ -329,6 +372,10 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 			default:
 				s = glass(cx, m.control/2, true)()
 				s.ShadowRadius, s.ShadowColor, s.Color = 8, core.RGBA(0, 0.06), p.Text
+				if m.watch {
+					s = platter(cx, m)
+					s.CornerRadius, s.Color = m.control/2, p.Text
+				}
 			}
 			return dim(s)
 		},
@@ -336,9 +383,18 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 }
 
 // Actions is a row of buttons: large capsules side by side, centered on
-// the page, or in a group as a row of their own.
+// the page, or in a group as a row of their own; on a watch, sharing the
+// screen's width.
 func (Look) Actions(cx *core.Scope, a look.Actions) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		// Side by side, sharing the screen's width, as a watch's are.
+		var cells []core.Node
+		for _, c := range a.Children {
+			cells = append(cells, core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0)}, Children: []core.Node{c}})
+		}
+		return placed(onPage, core.Style{Direction: core.Row, Gap: 6, Padding: core.Edges{Top: 4}}, cells)
+	}
 	row := core.Style{Direction: core.Row, Wrap: core.Wrap, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 12}
 	if placeKey.Use(cx) != inGroup {
 		return placed(onPage, row, a.Children)
@@ -356,12 +412,15 @@ func (Look) Actions(cx *core.Scope, a look.Actions) core.Node {
 // detail, centered in the space left.
 func (Look) Empty(cx *core.Scope, e look.Empty) core.Node {
 	m := sizes(cx)
-	title := core.Points(22)
-	if m.mac {
+	title, room, side := core.Points(22), core.Points(96), core.Points(24)
+	switch {
+	case m.mac:
 		title = 17
+	case m.watch:
+		title, room, side = 17, 32, 8
 	}
 	return core.View{TestID: e.TestID, Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 6,
-		Padding: core.Edges{Top: 96, Bottom: 96, Left: 24, Right: 24}}, Children: []core.Node{
+		Padding: core.Edges{Top: room, Bottom: room, Left: side, Right: side}}, Children: []core.Node{
 		core.Text{ContentFunc: e.Title, StyleFunc: textStyle(cx, title, core.FontWeightBold, false), Style: core.Style{TextAlign: core.TextAlignCenter}},
 		core.Show{When: func() bool { return text(e.Detail) != "" }, Then: func(cx *core.Scope) core.Node {
 			return core.Text{ContentFunc: e.Detail, StyleFunc: textStyle(cx, m.small, core.FontWeightNormal, true), Style: core.Style{TextAlign: core.TextAlignCenter}}
@@ -386,9 +445,12 @@ func split(actions []core.Node) (primary, others []core.Node) {
 // its title between the actions in a toolbar, the others leading and the
 // primary trailing, above its rows in a group. On a Mac it is a sheet
 // over the window, its actions at its bottom's trailing end, the
-// primary last.
+// primary last. On a watch it covers the whole screen.
 func (Look) Sheet(cx *core.Scope, s look.Sheet) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		return watchSheet(cx, s)
+	}
 	primary, others := split(s.Actions)
 	change := func(open bool, _ base.Reason) {
 		if !open && s.OnClose != nil {

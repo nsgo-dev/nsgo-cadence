@@ -1,0 +1,9 @@
+# System files
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Build output
+/dist/
+/build/

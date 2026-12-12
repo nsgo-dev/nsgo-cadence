@@ -1,0 +1,44 @@
+# Looks
+
+A look is one design language's implementation of the component contract in `look/`. Screens describe what they show, and the look decides how it looks, where it sits and how it moves on its platform.
+
+## The contract
+
+- Components are semantic: a list of rows, a primary action, a progress ring, a section header, a sheet. Screens never pass colors, sizes, radii or fonts.
+- The navigation shell is part of the contract. Screens name their top-level sections, and each look arranges them its own way.
+- Grow the contract only when a screen needs something no component can express. Add it to every look in the same change, so no build breaks.
+
+## Choosing the look
+
+`look/selected/` has one file per look, each behind a build constraint, and links exactly one look into a build.
+
+| Look | Build constraint |
+| --- | --- |
+| `apple` | `darwin`, or `ios` (which includes the watch, built with `nsgowatch`) |
+| `material` | `android` |
+| `fluent` | `windows` |
+| `adwaita` | `linux && !android` |
+| `web` | `js && wasm && !nsgominiprogram && !nsgoharmony` |
+| `harmony` | `nsgoharmony` |
+| `weui` | `nsgominiprogram` |
+
+Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyOS and the mini program build as WebAssembly, so `web` excludes their tags.
+
+## Building a look
+
+- Build on `base`, NSGo's unstyled components, and style them for the design language. NSGo's own `ui` package is close to the web look, so `look/web` may wrap it with a shadcn/ui theme file. The other looks don't use it.
+- Use the platform's native control where NSGo offers one, as `mobile.TabBar` with Liquid Glass on iOS or Material on Android, and `core.SystemSwitch`.
+- Follow the system's light and dark appearance, and read colors where NSGo reruns styles, so a change restyles in place.
+- Take motion from the design language as well, such as springs on Apple platforms and Material's expressive motion on Android.
+
+## Shells
+
+| Look | Shell |
+| --- | --- |
+| `apple` | A Liquid Glass tab bar on iPhone, a sidebar on iPad and Mac, and a vertical page list on the watch |
+| `material` | A navigation bar on phones and a navigation rail on wide windows |
+| `fluent` | A left navigation pane |
+| `adwaita` | A view switcher in the header bar, and a split view on wide windows |
+| `web` | A sidebar that collapses into a bottom bar on narrow windows |
+| `harmony` | A bottom tab bar |
+| `weui` | A bottom tab bar |

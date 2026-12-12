@@ -149,7 +149,7 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 	case look.ButtonPrimary:
 		button.Variant = ui.ButtonPrimary
 	case look.ButtonDestructive:
-		button.Color = func() core.Color { return cx.Palette().Danger }
+		button.Variant = ui.ButtonDanger
 	}
 	if b.Confirm == nil {
 		return button
@@ -162,7 +162,7 @@ func (Look) Button(cx *core.Scope, b look.Button) core.Node {
 			Actions: []ui.AlertAction{
 				{TestID: b.TestID + "-cancel", TextFunc: c.Cancel, Variant: ui.ButtonOutline, Role: core.AlertCancel, OnPress: func() { asking.Set(false) }},
 				{TestID: b.TestID + "-confirmed", TextFunc: c.Confirm, Role: core.AlertDestructive,
-					Color: func() core.Color { return cx.Palette().Danger }, OnPress: func() { asking.Set(false); b.OnPress() }},
+					Variant: ui.ButtonDanger, OnPress: func() { asking.Set(false); b.OnPress() }},
 			}},
 	}}
 }

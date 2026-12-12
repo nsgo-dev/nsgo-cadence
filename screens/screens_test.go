@@ -440,6 +440,9 @@ func TestMaterialFollowsAppearance(t *testing.T) {
 // keeps Focus on the screen as it shortens once a session starts, rather
 // than show the page after it.
 func TestWatchPages(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && !strings.HasPrefix(target, "watchos") {
+		t.Skip("a target other than a watch is the device it runs on")
+	}
 	app := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), nsgotest.WallTime(t0), watch, nsgotest.Size(187, 223))
 	if app.Exists("text:Cadence") {
 		t.Error("a watch shows the sidebar")
@@ -462,4 +465,40 @@ func TestWatchPages(t *testing.T) {
 	app.AccessibilityAction("id:habit-time-minute", core.ActionDecrement)
 	app.Find("id:habit-time-hour >> text:10")
 	app.Find("id:habit-time-minute >> text:59")
+}
+
+// TestMaterialFollowsDynamicColors draws the Material look, its page and
+// the system's navigation bar, in the device's dynamic colors, follows a
+// new wallpaper's in place, and keeps Material 3's baseline ones on a
+// device without them.
+func TestMaterialFollowsDynamicColors(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	scheme := func(surface, indicator core.Color) *core.DynamicColors {
+		return &core.DynamicColors{
+			Light: core.ColorScheme{Surface: surface, SecondaryContainer: indicator},
+			Dark:  core.ColorScheme{Surface: core.RGB(0x1a1110), SecondaryContainer: core.RGB(0x5d3f3b)},
+		}
+	}
+	check := func(app *nsgotest.App, when string, surface, indicator core.Color) {
+		t.Helper()
+		if got := app.Find("id:today").Parent.Parent.Parent.Style.Background; got != surface {
+			t.Errorf("%s, the page is %v, want %v", when, got, surface)
+		}
+		if got := app.FindMounted("id:tab-bar").NativeProps["indicator"]; got != float64(indicator) {
+			t.Errorf("%s, the navigation bar's indicator is %v, want %v", when, got, float64(indicator))
+		}
+	}
+
+	app := nsgotest.Start(t, Root(material.Look{}), nsgotest.Locale("en"), androidPhone)
+	check(app, "without dynamic colors", core.RGB(0xfef7ff), core.RGB(0xe8def8))
+	red := scheme(core.RGB(0xfff8f6), core.RGB(0xe7bdb6))
+	app.SetDynamicColors(red)
+	check(app, "with a red wallpaper", red.Light.Surface, red.Light.SecondaryContainer)
+	green := scheme(core.RGB(0xf5fbf5), core.RGB(0xb4ccbd))
+	app.SetDynamicColors(green)
+	check(app, "after a new green wallpaper", green.Light.Surface, green.Light.SecondaryContainer)
+	app.SetDynamicColors(nil)
+	check(app, "once dynamic colors are gone", core.RGB(0xfef7ff), core.RGB(0xe8def8))
 }

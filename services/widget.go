@@ -77,22 +77,25 @@ func progressEntry(msgs locales.Messages, due []model.Due, at time.Time) widget.
 		rows = append(rows, widget.Text{Content: fmt.Sprintf("+%d", len(listed)-widgetRows),
 			Style: widget.Style{TextStyle: widget.Caption, Color: widget.Secondary}})
 	}
-	return widget.Entry{Date: at, View: small, Families: map[widget.Family]widget.View{
-		widget.Medium: widget.Row{Style: widget.Style{Gap: 16, FillWidth: true, FillHeight: true}, Children: []widget.View{
-			summary,
-			widget.Column{Style: widget.Style{Gap: 6, AlignItems: widget.AlignStart, FillWidth: true}, Children: rows},
-		}},
+	medium := widget.Row{Style: widget.Style{Gap: 16, FillWidth: true, FillHeight: true}, Children: []widget.View{
+		summary,
+		widget.Column{Style: widget.Style{Gap: 6, AlignItems: widget.AlignStart, FillWidth: true}, Children: rows},
 	}}
+	return widget.Entry{Date: at, View: small, Families: map[widget.Family]widget.View{widget.Medium: medium}}
 }
 
 // habitRow is a habit in the medium widget: a ring of its period's
-// check-ins, as the Today list shows it, its name and, past one, its
-// count.
+// check-ins, filled with a check once complete, as the Today list shows
+// it, its name and, past one, its count.
 func habitRow(u model.Due) widget.View {
-	ring := widget.Gauge{Value: min(float64(u.Done)/float64(u.Habit.Target), 1),
+	var ring widget.View = widget.Gauge{Value: float64(u.Done) / float64(u.Habit.Target),
 		Style: widget.Style{Width: 16, Height: 16, Color: widget.Accent, Accented: true}}
 	name := widget.Text{Content: u.Habit.Name, Style: widget.Style{TextStyle: widget.Subheadline, MaxLines: 1}}
 	if u.Complete() {
+		ring = widget.Stack{Style: widget.Style{Width: 16, Height: 16}, Children: []widget.View{
+			widget.Rectangle{Fill: widget.Accent, Style: widget.Style{CornerRadius: 8, Accented: true}},
+			widget.Symbol{Name: "checkmark", Style: widget.Style{FontSize: 9, FontWeight: core.FontWeightBold, Color: widget.RGB(0xffffff)}},
+		}}
 		name.Style.Color = widget.Secondary
 	}
 	children := []widget.View{ring, name, widget.Spacer{}}

@@ -8,7 +8,7 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 | --- | --- |
 | `nsgo.yaml`, `main.go` | The project file and the entry point, which hands the selected look to the screens |
 | `model/` | Habits, check-ins, focus sessions, streaks and statistics, in plain Go |
-| `store/` | Keeps the model in the app's storage and migrates older versions |
+| `store/` | Keeps the model in the app's storage, migrates older versions and gives it to the screens as signals |
 | `screens/` | Today, the habit editor, focus, statistics and settings, written against `look` |
 | `look/` | The contract: the components and the navigation shell every look provides |
 | `look/apple`, `look/material`, `look/fluent`, `look/adwaita`, `look/web`, `look/harmony`, `look/weui` | One design language each |
@@ -20,7 +20,7 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 
 ## Boundaries
 
-- `model/` imports nothing from NSGo's UI, so its rules are tested without a screen.
+- `model/` imports nothing from NSGo and never reads the clock, so its rules are tested without a screen.
 - Screens import `look/` and never a look package. Only `look/selected/` names one.
 - A look decides how a component looks and behaves, never what the app does. Data and actions come from the screens.
 - Build constraints choose the look, not `Env.OS` at runtime. This keeps the WeChat mini program within its 2 MB package limit and keeps each binary small.
@@ -30,14 +30,15 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 
 ## Core flows
 
-**Check-in.** A screen asks the model to check a habit in. The store saves it, and the screens update through their signals. `services/` then refreshes the widget and reschedules that habit's reminders.
+**Check-in.** A screen asks the store to check a habit in. The store applies the model's rules and saves the result, and the screens update through their signals. `services/` then refreshes the widget and reschedules that habit's reminders.
 
 **Focus.** Starting a session stores its start time and length rather than a ticking counter, so the timer survives a restart. The screen, tray, Live Activity, Live Update and watch each draw the remaining time from that state. Finishing a session tied to a habit checks it in through the check-in flow.
 
 ## Data and state
 
 - All data lives in the app's own NSGo storage on the device, as versioned JSON. NSGo caps it at 5 MB, far more than years of check-ins need.
-- `store/` is the only writer. Screens read through the model's signals.
+- `store/` is the only writer. Screens read the model through the store's signals.
+- A version newer than the app's own is left untouched: the store refuses changes rather than overwrite it.
 - The watch app keeps its own store. Nothing syncs between devices.
 - Widgets and Live Activities receive what they show from the app. They never read the store.
 

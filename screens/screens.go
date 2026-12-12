@@ -7,13 +7,15 @@ import (
 
 	"github.com/oneo-dev/test-project-07/look"
 	"github.com/oneo-dev/test-project-07/resources/locales"
+	"github.com/oneo-dev/test-project-07/store"
 )
 
 // Root returns the app's root drawn in l: the shell around its top-level
-// sections.
+// sections, which read the model through store.Use.
 func Root(l look.Look) func(cx *core.Scope) core.Node {
 	return func(cx *core.Scope) core.Node {
 		look.Provide(cx, l)
+		store.Provide(cx, store.New(cx))
 		return look.Shell{
 			Label: func() string { return locales.Sections(cx) },
 			Destinations: []look.Destination{

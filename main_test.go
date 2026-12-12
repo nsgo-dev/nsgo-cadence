@@ -16,10 +16,15 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 // page.
 func TestShellShowsEachSection(t *testing.T) {
 	app := nsgotest.Start(t, screens.Root(selected.Look), nsgotest.Locale("en"))
-	for _, s := range []struct{ id, title string }{
+	for i, s := range []struct{ id, title string }{
 		{"today", "Today"}, {"focus", "Focus"}, {"statistics", "Statistics"}, {"settings", "Settings"},
 	} {
-		app.Press("id:tab-" + s.id)
+		// A look with the system's tab bar has its tabs drawn by the system.
+		if app.Exists("id:tab-" + s.id) {
+			app.Press("id:tab-" + s.id)
+		} else {
+			app.SelectTab("id:tab-bar", i)
+		}
 		if got := app.Find("id:" + s.id + " >> role:header").Text; got != s.title {
 			t.Errorf("the %s section is titled %q, want %q", s.id, got, s.title)
 		}

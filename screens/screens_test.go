@@ -1,10 +1,12 @@
 package screens
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	_ "github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
@@ -19,28 +21,53 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 // t0 is 08:00 on a Tuesday.
 var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 
-// looks are those the screens are tested in: the web look, the first
-// whole one, and a look that still draws the placeholders.
+// looks are those the screens are tested in, each on the devices whose
+// forms it has: the web look, and the Apple look on an iPhone, with the
+// system's tab bar, and on a Mac, with a sidebar.
 var looks = []struct {
 	name string
 	look look.Look
-}{{"web", web.Look{}}, {"placeholder", apple.Look{}}}
+	opts []nsgotest.Option
+}{
+	{"web", web.Look{}, nil},
+	{"iphone", apple.Look{}, []nsgotest.Option{iPhone}},
+	{"mac", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
+}
+
+var (
+	iPhone = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone})
+	iPad   = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
+	mac    = nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop})
+)
 
 // eachLook runs test in each look, on a phone's window or, with wide, a
 // desktop's.
 func eachLook(t *testing.T, test func(t *testing.T, app *nsgotest.App), opts ...nsgotest.Option) {
 	for _, l := range looks {
 		t.Run(l.name, func(t *testing.T) {
-			opts := append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts()}, opts...)
+			opts := append(append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts()}, l.opts...), opts...)
 			test(t, nsgotest.Start(t, Root(l.look), opts...))
 		})
 	}
 }
 
+// sections are the shell's sections, in order.
+var sections = []string{"today", "focus", "statistics", "settings"}
+
+// show selects the section id: with its tab, or in the system's tab bar,
+// whose tabs are the system's.
+func show(app *nsgotest.App, id string) {
+	if app.Exists("id:tab-" + id) {
+		app.Press("id:tab-" + id)
+		return
+	}
+	app.SelectTab("id:tab-bar", slices.Index(sections, id))
+}
+
 // addHabit adds a habit named name with the editor, choosing its symbol
 // and color and repeating every week when weekly is set.
 func addHabit(app *nsgotest.App, name string, weekly bool, target int) {
-	app.Press("id:tab-today")
+	show(app, "today")
 	app.Press("id:new-habit")
 	app.Type("id:habit-name", name)
 	app.Press("id:habit-icon-book")
@@ -58,6 +85,16 @@ func addHabit(app *nsgotest.App, name string, weekly bool, target int) {
 // checked reports whether the habit named name is checked off on Today.
 func checked(app *nsgotest.App, name string) bool {
 	return app.Find("role:checkbox " + name).Props.Checked
+}
+
+// on reports whether the switch selector names is on, the system's own
+// switch included, which the platform draws.
+func on(app *nsgotest.App, selector string) bool {
+	v := app.FindMounted(selector)
+	if checked, ok := v.NativeProps["checked"].(bool); ok {
+		return checked
+	}
+	return v.Props.Checked
 }
 
 // confirm answers the question the delete button asks, as each look asks
@@ -82,7 +119,7 @@ func choose(app *nsgotest.App, testID, id string) {
 func TestTodayStartsEmpty(t *testing.T) {
 	eachLook(t, func(t *testing.T, app *nsgotest.App) {
 		app.Find("id:no-habits")
-		app.Press("id:tab-statistics")
+		show(app, "statistics")
 		app.Find("id:no-statistics")
 	})
 }
@@ -164,7 +201,7 @@ func TestFocusSession(t *testing.T) {
 	eachLook(t, func(t *testing.T, app *nsgotest.App) {
 		addHabit(app, "Read", false, 1)
 		id := firstHabitID(t, app)
-		app.Press("id:tab-focus")
+		show(app, "focus")
 		app.Press("id:focus-length-15")
 		app.Find("text:15:00")
 		choose(app, "focus-habit", id)
@@ -180,7 +217,7 @@ func TestFocusSession(t *testing.T) {
 		app.Find("text:13:55")
 		app.Press("id:focus-finish")
 		app.Find("id:focus-start")
-		app.Press("id:tab-today")
+		show(app, "today")
 		if !checked(app, "Read") {
 			t.Fatal("finishing a focus session tied to Read did not check it in")
 		}
@@ -189,12 +226,12 @@ func TestFocusSession(t *testing.T) {
 
 func TestFocusRunsOut(t *testing.T) {
 	eachLook(t, func(t *testing.T, app *nsgotest.App) {
-		app.Press("id:tab-focus")
+		show(app, "focus")
 		app.Press("id:focus-start")
 		app.Find("text:25:00")
 		app.Advance(25 * time.Minute)
 		app.Find("id:focus-start")
-		app.Press("id:tab-statistics")
+		show(app, "statistics")
 		app.Find("id:focus-time >> text:25 min")
 	})
 }
@@ -213,7 +250,7 @@ func TestStatistics(t *testing.T) {
 	eachLook(t, func(t *testing.T, app *nsgotest.App) {
 		addHabit(app, "Read", false, 1)
 		app.Press("role:checkbox Read")
-		app.Press("id:tab-statistics")
+		show(app, "statistics")
 		app.Find("text:1 day · best 1 day")
 		app.Find("id:heat-map")
 		app.Find("id:completion >> text:100%")
@@ -228,18 +265,23 @@ func TestStatistics(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	eachLook(t, func(t *testing.T, app *nsgotest.App) {
-		app.Press("id:tab-settings")
-		if !app.Find("id:reminders").Props.Checked {
+		show(app, "settings")
+		system := app.Find("id:settings >> role:header").Text
+		if !on(app, "id:reminders") {
 			t.Fatal("reminders start off")
 		}
 		app.Press("id:reminders")
-		if app.Find("id:reminders").Props.Checked {
+		if on(app, "id:reminders") {
 			t.Fatal("reminders did not turn off")
 		}
 		app.Press("id:language-zh-Hans")
-		app.Find("id:tab-today >> text:今天")
+		if got := app.Find("id:settings >> role:header").Text; got != "设置" {
+			t.Errorf("in Simplified Chinese, Settings is titled %q, want 设置", got)
+		}
 		app.Press("id:language-system")
-		app.Find("id:tab-today >> text:Today")
+		if got := app.Find("id:settings >> role:header").Text; got != system {
+			t.Errorf("in the system's language again, Settings is titled %q, want %q", got, system)
+		}
 	})
 }
 
@@ -266,6 +308,9 @@ func TestKeepsSettings(t *testing.T) {
 // TestWebShell shows the sidebar on a wide window and the bottom bar on a
 // narrow one.
 func TestWebShell(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && target != "web" {
+		t.Skip("the window of a target other than the browser keeps its size")
+	}
 	app := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"), nsgotest.Size(1280, 800))
 	app.Find("text:Cadence")
 	for _, id := range []string{"today", "focus", "statistics", "settings"} {
@@ -276,7 +321,7 @@ func TestWebShell(t *testing.T) {
 	if app.Exists("text:Cadence") {
 		t.Error("a phone's window shows the sidebar")
 	}
-	app.Press("id:tab-focus")
+	show(app, "focus")
 	app.Find("id:focus")
 }
 
@@ -285,6 +330,55 @@ func TestWebFollowsAppearance(t *testing.T) {
 		app := nsgotest.Start(t, Root(web.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{Dark: dark}))
 		if got := app.Find("id:today").Parent.Parent.Parent.Style.Background.Dark(); got != dark {
 			t.Errorf("with the dark appearance %v, the background is dark %v", dark, got)
+		}
+	}
+}
+
+// TestAppleShell shows the system's tab bar on an iPhone and a sidebar on
+// a Mac and on a wide iPad window, and keeps the section and its state as
+// an iPad's window changes form.
+func TestAppleShell(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	phone := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), iPhone)
+	if bar := phone.FindMounted("id:tab-bar"); bar.Kind != nsgotest.KindNative {
+		t.Fatal("an iPhone has no system tab bar")
+	}
+	if phone.Exists("id:tab-today") {
+		t.Error("an iPhone shows the sidebar")
+	}
+
+	desktop := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), mac, nsgotest.Size(1280, 800))
+	desktop.Find("id:tab-statistics")
+
+	tablet := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), iPad, nsgotest.Size(1180, 820))
+	tablet.Find("text:Cadence")
+	tablet.Press("id:tab-focus")
+	tablet.Press("id:focus-length-15")
+	tablet.Resize(500, 820)
+	if tablet.Exists("id:tab-focus") {
+		t.Fatal("a narrow iPad window shows the sidebar")
+	}
+	tablet.Find("id:focus >> text:15:00")
+	tablet.Resize(1180, 820)
+	tablet.Find("id:tab-focus")
+	tablet.Find("id:focus >> text:15:00")
+}
+
+// TestAppleFollowsAppearance draws the Apple look in the system's light
+// or dark appearance.
+func TestAppleFollowsAppearance(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	for _, env := range []core.Environment{{OS: core.OSIOS, Idiom: core.IdiomPhone}, {OS: core.OSMacOS, Idiom: core.IdiomDesktop}} {
+		for _, dark := range []bool{false, true} {
+			env.Dark = dark
+			app := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), nsgotest.Environment(env))
+			if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
+				t.Errorf("on %v with the dark appearance %v, the background is dark %v", env.OS, dark, got)
+			}
 		}
 	}
 }

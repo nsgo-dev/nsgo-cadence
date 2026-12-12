@@ -12,6 +12,9 @@ import (
 // onPhones runs test on an iPhone and an Android phone, where the app
 // has its widget and Live Activity.
 func onPhones(t *testing.T, test func(t *testing.T, app *nsgotest.App), opts ...nsgotest.Option) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
 	for _, l := range looks {
 		if l.name != "iphone" && l.name != "android" {
 			continue

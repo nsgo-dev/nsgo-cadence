@@ -9,4 +9,4 @@ import (
 	"github.com/oneo-dev/test-project-07/screens"
 )
 
-func main() { nsgo.Run(screens.Root(selected.Look)) }
+func main() { nsgo.Run(screens.Root(selected.Look), selected.Options...) }

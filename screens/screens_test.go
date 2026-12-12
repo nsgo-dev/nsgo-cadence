@@ -12,6 +12,7 @@ import (
 
 	"github.com/oneo-dev/test-project-07/look"
 	"github.com/oneo-dev/test-project-07/look/apple"
+	"github.com/oneo-dev/test-project-07/look/material"
 	"github.com/oneo-dev/test-project-07/look/web"
 )
 
@@ -22,8 +23,10 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 
 // looks are those the screens are tested in, each on the devices whose
-// forms it has: the web look, and the Apple look on an iPhone, with the
-// system's tab bar, and on a Mac, with a sidebar.
+// forms it has: the web look; the Apple look on an iPhone, with the
+// system's tab bar, and on a Mac, with a sidebar; and the Material look
+// on an Android phone, with the system's navigation bar, and on a
+// tablet, with a navigation rail.
 var looks = []struct {
 	name string
 	look look.Look
@@ -32,12 +35,17 @@ var looks = []struct {
 	{"web", web.Look{}, nil},
 	{"iphone", apple.Look{}, []nsgotest.Option{iPhone}},
 	{"mac", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
+	{"android", material.Look{}, []nsgotest.Option{androidPhone}},
+	{"android-tablet", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
 }
 
 var (
 	iPhone = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone})
 	iPad   = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
 	mac    = nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop})
+
+	androidPhone  = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
+	androidTablet = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet})
 )
 
 // eachLook runs test in each look, on a phone's window or, with wide, a
@@ -379,6 +387,49 @@ func TestAppleFollowsAppearance(t *testing.T) {
 			if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
 				t.Errorf("on %v with the dark appearance %v, the background is dark %v", env.OS, dark, got)
 			}
+		}
+	}
+}
+
+// TestMaterialShell shows the system's navigation bar on an Android
+// phone and a navigation rail on a wide window, and keeps the section and
+// its state as the window changes form.
+func TestMaterialShell(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	phone := nsgotest.Start(t, Root(material.Look{}), nsgotest.Locale("en"), androidPhone)
+	if bar := phone.FindMounted("id:tab-bar"); bar.Kind != nsgotest.KindNative {
+		t.Fatal("an Android phone has no system navigation bar")
+	}
+	if phone.Exists("id:tab-today") {
+		t.Error("an Android phone shows the navigation rail")
+	}
+
+	tablet := nsgotest.Start(t, Root(material.Look{}), nsgotest.Locale("en"), androidTablet, nsgotest.Size(1280, 800))
+	tablet.Press("id:tab-focus")
+	tablet.Press("id:focus-length-15")
+	tablet.Resize(500, 800)
+	if tablet.Exists("id:tab-focus") {
+		t.Fatal("a compact window shows the navigation rail")
+	}
+	tablet.FindMounted("id:tab-bar")
+	tablet.Find("id:focus >> text:15:00")
+	tablet.Resize(1280, 800)
+	tablet.Find("id:tab-focus")
+	tablet.Find("id:focus >> text:15:00")
+}
+
+// TestMaterialFollowsAppearance draws the Material look in the system's
+// light or dark appearance.
+func TestMaterialFollowsAppearance(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	for _, dark := range []bool{false, true} {
+		app := nsgotest.Start(t, Root(material.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone, Dark: dark}))
+		if got := app.Find("id:today").Parent.Parent.Parent.Style.Background.Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the background is dark %v", dark, got)
 		}
 	}
 }

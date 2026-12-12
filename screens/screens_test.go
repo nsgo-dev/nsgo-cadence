@@ -440,6 +440,9 @@ func TestMaterialFollowsAppearance(t *testing.T) {
 // keeps Focus on the screen as it shortens once a session starts, rather
 // than show the page after it.
 func TestWatchPages(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && !strings.HasPrefix(target, "watchos") {
+		t.Skip("a target other than a watch is the device it runs on")
+	}
 	app := nsgotest.Start(t, Root(apple.Look{}), nsgotest.Locale("en"), nsgotest.WallTime(t0), watch, nsgotest.Size(187, 223))
 	if app.Exists("text:Cadence") {
 		t.Error("a watch shows the sidebar")

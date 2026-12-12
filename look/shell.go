@@ -7,10 +7,13 @@ import "github.com/nsgo-dev/nsgo/core"
 type Icon int
 
 const (
-	IconToday Icon = iota
+	IconNone Icon = iota
+	IconToday
 	IconFocus
 	IconStatistics
 	IconSettings
+	// IconAdd adds something new.
+	IconAdd
 )
 
 // Destination is one of the app's top-level sections.
@@ -25,9 +28,13 @@ type Destination struct {
 // Shell is the app's navigation between its top-level sections. The look
 // arranges them as its platform does and keeps which one shows.
 type Shell struct {
+	// Title names the app where the look shows its name.
+	Title func() string
 	// Label names the destinations as a whole for assistive technology.
 	Label        func() string
 	Destinations []Destination
+	// Above shows over every destination, such as a Sheet.
+	Above []core.Node
 }
 
 // Render implements core.Node.

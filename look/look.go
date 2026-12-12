@@ -16,8 +16,21 @@ type Look interface {
 	Page(cx *core.Scope, p Page) core.Node
 	Section(cx *core.Scope, s Section) core.Node
 	Row(cx *core.Scope, r Row) core.Node
+	CheckRow(cx *core.Scope, r CheckRow) core.Node
 	Button(cx *core.Scope, b Button) core.Node
+	Actions(cx *core.Scope, a Actions) core.Node
 	Empty(cx *core.Scope, e Empty) core.Node
+	Sheet(cx *core.Scope, s Sheet) core.Node
+	Field(cx *core.Scope, f Field) core.Node
+	Choice(cx *core.Scope, c Choice) core.Node
+	Select(cx *core.Scope, s Select) core.Node
+	MarkChoice(cx *core.Scope, m MarkChoice) core.Node
+	Stepper(cx *core.Scope, s Stepper) core.Node
+	Toggle(cx *core.Scope, t Toggle) core.Node
+	TimeField(cx *core.Scope, t TimeField) core.Node
+	Countdown(cx *core.Scope, c Countdown) core.Node
+	HeatMap(cx *core.Scope, h HeatMap) core.Node
+	Chart(cx *core.Scope, c Chart) core.Node
 }
 
 var current = core.NewKey[Look]("cadence/look", nil)
@@ -31,4 +44,13 @@ func use(cx *core.Scope) Look {
 		panic("look: no look provided above this component")
 	}
 	return l
+}
+
+// Text returns f's text, or "" without f, for looks reading a component's
+// optional words.
+func Text(f func() string) string {
+	if f == nil {
+		return ""
+	}
+	return f()
 }

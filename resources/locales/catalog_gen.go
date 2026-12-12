@@ -5,6 +5,7 @@ package locales
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
+	"strings"
 )
 
 // Source is the language the messages are written in.
@@ -44,14 +45,35 @@ func For(cx *core.Scope) Messages {
 // Parameters names the parameters of each message that has some, by
 // its method, for code that calls the messages by name, such as a
 // binding that declares them to another language.
-var Parameters = map[string][]string{}
+var Parameters = map[string][]string{
+	"DoneToday":        {"done", "target"},
+	"DoneThisWeek":     {"done", "target"},
+	"Edit":             {"name"},
+	"TimesADay":        {"count"},
+	"TimesAWeek":       {"count"},
+	"DeleteHabitTitle": {"name"},
+	"Minutes":          {"count"},
+	"StreakDays":       {"current", "longest"},
+	"StreakWeeks":      {"current", "longest"},
+	"CheckInsOn":       {"date", "count"},
+}
 
 // Translation is a language's messages another package supplies:
 // those without arguments in Texts, by key, and a function for each
 // of the others; a key or a field left out leaves the message to the
 // catalog.
 type Translation struct {
-	Texts map[string]string
+	Texts            map[string]string
+	DoneToday        func(done int, target int) string
+	DoneThisWeek     func(done int, target int) string
+	Edit             func(name string) string
+	TimesADay        func(count int) string
+	TimesAWeek       func(count int) string
+	DeleteHabitTitle func(name string) string
+	Minutes          func(count int) string
+	StreakDays       func(current int, longest int) string
+	StreakWeeks      func(current int, longest int) string
+	CheckInsOn       func(date string, count int) string
 }
 
 var supplied = map[string]Translation{}
@@ -64,7 +86,42 @@ const (
 	textFocus
 	textStatistics
 	textSettings
-	textNothingYet
+	textNewHabit
+	textEditHabit
+	textNoHabits
+	textNothingDue
+	textName
+	textIcon
+	textColor
+	textRepeat
+	textEveryDay
+	textEveryWeek
+	textTarget
+	textReminder
+	textReminderTime
+	textSave
+	textCancel
+	textDeleteHabit
+	textDeleteHabitDetail
+	textDelete
+	textLength
+	textHabit
+	textNoHabit
+	textStart
+	textPause
+	textResume
+	textFinish
+	textPaused
+	textStreaks
+	textCheckIns
+	textCompletion
+	textFocusTime
+	textNoStatistics
+	textReminders
+	textLanguage
+	textSystemLanguage
+	textEnglish
+	textSimplifiedChinese
 	numTexts
 )
 
@@ -77,19 +134,58 @@ var keyOfText = [numTexts]string{
 	"focus",
 	"statistics",
 	"settings",
-	"nothingYet",
+	"newHabit",
+	"editHabit",
+	"noHabits",
+	"nothingDue",
+	"name",
+	"icon",
+	"color",
+	"repeat",
+	"everyDay",
+	"everyWeek",
+	"target",
+	"reminder",
+	"reminderTime",
+	"save",
+	"cancel",
+	"deleteHabit",
+	"deleteHabitDetail",
+	"delete",
+	"length",
+	"habit",
+	"noHabit",
+	"start",
+	"pause",
+	"resume",
+	"finish",
+	"paused",
+	"streaks",
+	"checkIns",
+	"completion",
+	"focusTime",
+	"noStatistics",
+	"reminders",
+	"language",
+	"systemLanguage",
+	"english",
+	"simplifiedChinese",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNothing here yet",
+var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteLengthHabitNo habitStartPauseResumeFinishPausedStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
 	[]uint16{
-		7, 8, 5, 5, 10, 8, 16,
+		7, 8, 5, 5, 10, 8, 9, 10, 13, 17, 4, 4, 5, 6, 9, 10,
+		6, 8, 4, 4, 6, 12, 34, 6, 6, 5, 8, 5, 5, 6, 6, 6,
+		7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置这里还没有内容",
+var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除时长习惯不关联习惯开始暂停继续结束已暂停连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
 	[]uint16{
-		7, 6, 6, 6, 6, 6, 21,
+		7, 6, 6, 6, 6, 6, 12, 12, 15, 30, 6, 6, 6, 6, 6, 6,
+		6, 6, 6, 6, 6, 12, 39, 6, 6, 6, 15, 6, 6, 6, 6, 9,
+		12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -155,7 +251,48 @@ func Supply(lang string, t Translation) {
 			}
 		}
 	}
+	s := supplied[lang]
+	if t.DoneToday != nil {
+		s.DoneToday = t.DoneToday
+	}
+	if t.DoneThisWeek != nil {
+		s.DoneThisWeek = t.DoneThisWeek
+	}
+	if t.Edit != nil {
+		s.Edit = t.Edit
+	}
+	if t.TimesADay != nil {
+		s.TimesADay = t.TimesADay
+	}
+	if t.TimesAWeek != nil {
+		s.TimesAWeek = t.TimesAWeek
+	}
+	if t.DeleteHabitTitle != nil {
+		s.DeleteHabitTitle = t.DeleteHabitTitle
+	}
+	if t.Minutes != nil {
+		s.Minutes = t.Minutes
+	}
+	if t.StreakDays != nil {
+		s.StreakDays = t.StreakDays
+	}
+	if t.StreakWeeks != nil {
+		s.StreakWeeks = t.StreakWeeks
+	}
+	if t.CheckInsOn != nil {
+		s.CheckInsOn = t.CheckInsOn
+	}
+	supplied[lang] = s
 	Catalog.Add(lang)
+}
+
+// arg is what an argument wrote, marked in the source's message for a
+// pseudo locale.
+func (msgs Messages) arg(s string) string {
+	if msgs.mark {
+		return i18n.Arg(s)
+	}
+	return s
 }
 
 // AppName says "Cadence"
@@ -204,11 +341,568 @@ func Settings(cx *core.Scope) string { return textFor(cx, textSettings) }
 // Settings is the package's Settings in the language of msgs.
 func (msgs Messages) Settings() string { return msgs.text(textSettings) }
 
-// NothingYet says "Nothing here yet"
+// NewHabit says "New habit"
+// in the language the app shows under cx.
+func NewHabit(cx *core.Scope) string { return textFor(cx, textNewHabit) }
+
+// NewHabit is the package's NewHabit in the language of msgs.
+func (msgs Messages) NewHabit() string { return msgs.text(textNewHabit) }
+
+// EditHabit says "Edit habit"
+// in the language the app shows under cx.
+func EditHabit(cx *core.Scope) string { return textFor(cx, textEditHabit) }
+
+// EditHabit is the package's EditHabit in the language of msgs.
+func (msgs Messages) EditHabit() string { return msgs.text(textEditHabit) }
+
+// NoHabits says "No habits yet"
+// in the language the app shows under cx.
+func NoHabits(cx *core.Scope) string { return textFor(cx, textNoHabits) }
+
+// NoHabits is the package's NoHabits in the language of msgs.
+func (msgs Messages) NoHabits() string { return msgs.text(textNoHabits) }
+
+// NothingDue says "Nothing due today"
+// in the language the app shows under cx.
+func NothingDue(cx *core.Scope) string { return textFor(cx, textNothingDue) }
+
+// NothingDue is the package's NothingDue in the language of msgs.
+func (msgs Messages) NothingDue() string { return msgs.text(textNothingDue) }
+
+// DoneToday says "{done, number}/{target, number} today"
+// in the language the app shows under cx.
+func DoneToday(cx *core.Scope, done int, target int) string { return For(cx).DoneToday(done, target) }
+
+// DoneToday is the package's DoneToday in the language of msgs.
+func (msgs Messages) DoneToday(done int, target int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DoneToday(done, target))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].DoneToday; f != nil {
+			return f(done, target)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(i18n.FormatNumber("en", float64(done))) + "/" + msgs.arg(i18n.FormatNumber("en", float64(target))) + " today"
+		case "zh-Hans":
+			return "今天 " + i18n.FormatNumber("zh-Hans", float64(done)) + "/" + i18n.FormatNumber("zh-Hans", float64(target))
+		}
+	}
+}
+
+// DoneThisWeek says "{done, number}/{target, number} this week"
+// in the language the app shows under cx.
+func DoneThisWeek(cx *core.Scope, done int, target int) string {
+	return For(cx).DoneThisWeek(done, target)
+}
+
+// DoneThisWeek is the package's DoneThisWeek in the language of msgs.
+func (msgs Messages) DoneThisWeek(done int, target int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DoneThisWeek(done, target))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].DoneThisWeek; f != nil {
+			return f(done, target)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(i18n.FormatNumber("en", float64(done))) + "/" + msgs.arg(i18n.FormatNumber("en", float64(target))) + " this week"
+		case "zh-Hans":
+			return "本周 " + i18n.FormatNumber("zh-Hans", float64(done)) + "/" + i18n.FormatNumber("zh-Hans", float64(target))
+		}
+	}
+}
+
+// Edit says "Edit {name}"
 // in the language the app shows under cx.
 //
-// What a section shows before it has any content.
-func NothingYet(cx *core.Scope) string { return textFor(cx, textNothingYet) }
+// The name assistive technology gives the button that opens a habit in the editor.
+func Edit(cx *core.Scope, name string) string { return For(cx).Edit(name) }
 
-// NothingYet is the package's NothingYet in the language of msgs.
-func (msgs Messages) NothingYet() string { return msgs.text(textNothingYet) }
+// Edit is the package's Edit in the language of msgs.
+func (msgs Messages) Edit(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Edit(name))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].Edit; f != nil {
+			return f(name)
+		}
+		switch lang {
+		case "", "en":
+			return "Edit " + msgs.arg(name)
+		case "zh-Hans":
+			return "编辑" + name
+		}
+	}
+}
+
+// Name says "Name"
+// in the language the app shows under cx.
+func Name(cx *core.Scope) string { return textFor(cx, textName) }
+
+// Name is the package's Name in the language of msgs.
+func (msgs Messages) Name() string { return msgs.text(textName) }
+
+// Icon says "Icon"
+// in the language the app shows under cx.
+func Icon(cx *core.Scope) string { return textFor(cx, textIcon) }
+
+// Icon is the package's Icon in the language of msgs.
+func (msgs Messages) Icon() string { return msgs.text(textIcon) }
+
+// Color says "Color"
+// in the language the app shows under cx.
+func Color(cx *core.Scope) string { return textFor(cx, textColor) }
+
+// Color is the package's Color in the language of msgs.
+func (msgs Messages) Color() string { return msgs.text(textColor) }
+
+// Repeat says "Repeat"
+// in the language the app shows under cx.
+func Repeat(cx *core.Scope) string { return textFor(cx, textRepeat) }
+
+// Repeat is the package's Repeat in the language of msgs.
+func (msgs Messages) Repeat() string { return msgs.text(textRepeat) }
+
+// EveryDay says "Every day"
+// in the language the app shows under cx.
+func EveryDay(cx *core.Scope) string { return textFor(cx, textEveryDay) }
+
+// EveryDay is the package's EveryDay in the language of msgs.
+func (msgs Messages) EveryDay() string { return msgs.text(textEveryDay) }
+
+// EveryWeek says "Every week"
+// in the language the app shows under cx.
+func EveryWeek(cx *core.Scope) string { return textFor(cx, textEveryWeek) }
+
+// EveryWeek is the package's EveryWeek in the language of msgs.
+func (msgs Messages) EveryWeek() string { return msgs.text(textEveryWeek) }
+
+// Target says "Target"
+// in the language the app shows under cx.
+func Target(cx *core.Scope) string { return textFor(cx, textTarget) }
+
+// Target is the package's Target in the language of msgs.
+func (msgs Messages) Target() string { return msgs.text(textTarget) }
+
+// TimesADay says "{count, plural, one {# time a day} other {# times a day}}"
+// in the language the app shows under cx.
+func TimesADay(cx *core.Scope, count int) string { return For(cx).TimesADay(count) }
+
+// TimesADay is the package's TimesADay in the language of msgs.
+func (msgs Messages) TimesADay(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TimesADay(count))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].TimesADay; f != nil {
+			return f(count)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" time a day")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" times a day")
+			}
+			return b.String()
+		case "zh-Hans":
+			return "每天 " + i18n.FormatNumber("zh-Hans", float64(count)) + " 次"
+		}
+	}
+}
+
+// TimesAWeek says "{count, plural, one {# time a week} other {# times a week}}"
+// in the language the app shows under cx.
+func TimesAWeek(cx *core.Scope, count int) string { return For(cx).TimesAWeek(count) }
+
+// TimesAWeek is the package's TimesAWeek in the language of msgs.
+func (msgs Messages) TimesAWeek(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TimesAWeek(count))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].TimesAWeek; f != nil {
+			return f(count)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" time a week")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" times a week")
+			}
+			return b.String()
+		case "zh-Hans":
+			return "每周 " + i18n.FormatNumber("zh-Hans", float64(count)) + " 次"
+		}
+	}
+}
+
+// Reminder says "Reminder"
+// in the language the app shows under cx.
+func Reminder(cx *core.Scope) string { return textFor(cx, textReminder) }
+
+// Reminder is the package's Reminder in the language of msgs.
+func (msgs Messages) Reminder() string { return msgs.text(textReminder) }
+
+// ReminderTime says "Time"
+// in the language the app shows under cx.
+func ReminderTime(cx *core.Scope) string { return textFor(cx, textReminderTime) }
+
+// ReminderTime is the package's ReminderTime in the language of msgs.
+func (msgs Messages) ReminderTime() string { return msgs.text(textReminderTime) }
+
+// Save says "Save"
+// in the language the app shows under cx.
+func Save(cx *core.Scope) string { return textFor(cx, textSave) }
+
+// Save is the package's Save in the language of msgs.
+func (msgs Messages) Save() string { return msgs.text(textSave) }
+
+// Cancel says "Cancel"
+// in the language the app shows under cx.
+func Cancel(cx *core.Scope) string { return textFor(cx, textCancel) }
+
+// Cancel is the package's Cancel in the language of msgs.
+func (msgs Messages) Cancel() string { return msgs.text(textCancel) }
+
+// DeleteHabit says "Delete habit"
+// in the language the app shows under cx.
+func DeleteHabit(cx *core.Scope) string { return textFor(cx, textDeleteHabit) }
+
+// DeleteHabit is the package's DeleteHabit in the language of msgs.
+func (msgs Messages) DeleteHabit() string { return msgs.text(textDeleteHabit) }
+
+// DeleteHabitTitle says "Delete “{name}”?"
+// in the language the app shows under cx.
+func DeleteHabitTitle(cx *core.Scope, name string) string { return For(cx).DeleteHabitTitle(name) }
+
+// DeleteHabitTitle is the package's DeleteHabitTitle in the language of msgs.
+func (msgs Messages) DeleteHabitTitle(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DeleteHabitTitle(name))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].DeleteHabitTitle; f != nil {
+			return f(name)
+		}
+		switch lang {
+		case "", "en":
+			return "Delete “" + msgs.arg(name) + "”?"
+		case "zh-Hans":
+			return "删除“" + name + "”？"
+		}
+	}
+}
+
+// DeleteHabitDetail says "Its check-ins are deleted with it."
+// in the language the app shows under cx.
+func DeleteHabitDetail(cx *core.Scope) string { return textFor(cx, textDeleteHabitDetail) }
+
+// DeleteHabitDetail is the package's DeleteHabitDetail in the language of msgs.
+func (msgs Messages) DeleteHabitDetail() string { return msgs.text(textDeleteHabitDetail) }
+
+// Delete says "Delete"
+// in the language the app shows under cx.
+func Delete(cx *core.Scope) string { return textFor(cx, textDelete) }
+
+// Delete is the package's Delete in the language of msgs.
+func (msgs Messages) Delete() string { return msgs.text(textDelete) }
+
+// Length says "Length"
+// in the language the app shows under cx.
+func Length(cx *core.Scope) string { return textFor(cx, textLength) }
+
+// Length is the package's Length in the language of msgs.
+func (msgs Messages) Length() string { return msgs.text(textLength) }
+
+// Minutes says "{count, number} min"
+// in the language the app shows under cx.
+func Minutes(cx *core.Scope, count int) string { return For(cx).Minutes(count) }
+
+// Minutes is the package's Minutes in the language of msgs.
+func (msgs Messages) Minutes(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Minutes(count))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].Minutes; f != nil {
+			return f(count)
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(i18n.FormatNumber("en", float64(count))) + " min"
+		case "zh-Hans":
+			return i18n.FormatNumber("zh-Hans", float64(count)) + " 分钟"
+		}
+	}
+}
+
+// Habit says "Habit"
+// in the language the app shows under cx.
+func Habit(cx *core.Scope) string { return textFor(cx, textHabit) }
+
+// Habit is the package's Habit in the language of msgs.
+func (msgs Messages) Habit() string { return msgs.text(textHabit) }
+
+// NoHabit says "No habit"
+// in the language the app shows under cx.
+func NoHabit(cx *core.Scope) string { return textFor(cx, textNoHabit) }
+
+// NoHabit is the package's NoHabit in the language of msgs.
+func (msgs Messages) NoHabit() string { return msgs.text(textNoHabit) }
+
+// Start says "Start"
+// in the language the app shows under cx.
+func Start(cx *core.Scope) string { return textFor(cx, textStart) }
+
+// Start is the package's Start in the language of msgs.
+func (msgs Messages) Start() string { return msgs.text(textStart) }
+
+// Pause says "Pause"
+// in the language the app shows under cx.
+func Pause(cx *core.Scope) string { return textFor(cx, textPause) }
+
+// Pause is the package's Pause in the language of msgs.
+func (msgs Messages) Pause() string { return msgs.text(textPause) }
+
+// Resume says "Resume"
+// in the language the app shows under cx.
+func Resume(cx *core.Scope) string { return textFor(cx, textResume) }
+
+// Resume is the package's Resume in the language of msgs.
+func (msgs Messages) Resume() string { return msgs.text(textResume) }
+
+// Finish says "Finish"
+// in the language the app shows under cx.
+func Finish(cx *core.Scope) string { return textFor(cx, textFinish) }
+
+// Finish is the package's Finish in the language of msgs.
+func (msgs Messages) Finish() string { return msgs.text(textFinish) }
+
+// Paused says "Paused"
+// in the language the app shows under cx.
+func Paused(cx *core.Scope) string { return textFor(cx, textPaused) }
+
+// Paused is the package's Paused in the language of msgs.
+func (msgs Messages) Paused() string { return msgs.text(textPaused) }
+
+// Streaks says "Streaks"
+// in the language the app shows under cx.
+func Streaks(cx *core.Scope) string { return textFor(cx, textStreaks) }
+
+// Streaks is the package's Streaks in the language of msgs.
+func (msgs Messages) Streaks() string { return msgs.text(textStreaks) }
+
+// StreakDays says "{current, plural, one {# day} other {# days}} · best {longest, plural, one {# day} other {# days}}"
+// in the language the app shows under cx.
+func StreakDays(cx *core.Scope, current int, longest int) string {
+	return For(cx).StreakDays(current, longest)
+}
+
+// StreakDays is the package's StreakDays in the language of msgs.
+func (msgs Messages) StreakDays(current int, longest int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StreakDays(current, longest))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].StreakDays; f != nil {
+			return f(current, longest)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(current)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(current))))
+				b.WriteString(" day")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(current))))
+				b.WriteString(" days")
+			}
+			b.WriteString(" · best ")
+			switch i18n.Cardinal("en", float64(longest)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(longest))))
+				b.WriteString(" day")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(longest))))
+				b.WriteString(" days")
+			}
+			return b.String()
+		case "zh-Hans":
+			return "当前 " + i18n.FormatNumber("zh-Hans", float64(current)) + " 天 · 最长 " + i18n.FormatNumber("zh-Hans", float64(longest)) + " 天"
+		}
+	}
+}
+
+// StreakWeeks says "{current, plural, one {# week} other {# weeks}} · best {longest, plural, one {# week} other {# weeks}}"
+// in the language the app shows under cx.
+func StreakWeeks(cx *core.Scope, current int, longest int) string {
+	return For(cx).StreakWeeks(current, longest)
+}
+
+// StreakWeeks is the package's StreakWeeks in the language of msgs.
+func (msgs Messages) StreakWeeks(current int, longest int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StreakWeeks(current, longest))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].StreakWeeks; f != nil {
+			return f(current, longest)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(current)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(current))))
+				b.WriteString(" week")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(current))))
+				b.WriteString(" weeks")
+			}
+			b.WriteString(" · best ")
+			switch i18n.Cardinal("en", float64(longest)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(longest))))
+				b.WriteString(" week")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(longest))))
+				b.WriteString(" weeks")
+			}
+			return b.String()
+		case "zh-Hans":
+			return "当前 " + i18n.FormatNumber("zh-Hans", float64(current)) + " 周 · 最长 " + i18n.FormatNumber("zh-Hans", float64(longest)) + " 周"
+		}
+	}
+}
+
+// CheckIns says "Check-ins"
+// in the language the app shows under cx.
+func CheckIns(cx *core.Scope) string { return textFor(cx, textCheckIns) }
+
+// CheckIns is the package's CheckIns in the language of msgs.
+func (msgs Messages) CheckIns() string { return msgs.text(textCheckIns) }
+
+// CheckInsOn says "{date}: {count, plural, =0 {no check-ins} one {# check-in} other {# check-ins}}"
+// in the language the app shows under cx.
+func CheckInsOn(cx *core.Scope, date string, count int) string {
+	return For(cx).CheckInsOn(date, count)
+}
+
+// CheckInsOn is the package's CheckInsOn in the language of msgs.
+func (msgs Messages) CheckInsOn(date string, count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.CheckInsOn(date, count))
+	}
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if f := supplied[lang].CheckInsOn; f != nil {
+			return f(date, count)
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			b.WriteString(msgs.arg(date))
+			b.WriteString(": ")
+			switch {
+			case count == 0:
+				b.WriteString("no check-ins")
+			default:
+				switch i18n.Cardinal("en", float64(count)) {
+				case i18n.One:
+					b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+					b.WriteString(" check-in")
+				default:
+					b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+					b.WriteString(" check-ins")
+				}
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			b.WriteString(date)
+			b.WriteString("：")
+			switch {
+			case count == 0:
+				b.WriteString("没有打卡")
+			default:
+				switch i18n.Cardinal("zh-Hans", float64(count)) {
+				default:
+					b.WriteString("打卡 ")
+					b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+					b.WriteString(" 次")
+				}
+			}
+			return b.String()
+		}
+	}
+}
+
+// Completion says "Completion, last 30 days"
+// in the language the app shows under cx.
+func Completion(cx *core.Scope) string { return textFor(cx, textCompletion) }
+
+// Completion is the package's Completion in the language of msgs.
+func (msgs Messages) Completion() string { return msgs.text(textCompletion) }
+
+// FocusTime says "Focus, last 7 days"
+// in the language the app shows under cx.
+func FocusTime(cx *core.Scope) string { return textFor(cx, textFocusTime) }
+
+// FocusTime is the package's FocusTime in the language of msgs.
+func (msgs Messages) FocusTime() string { return msgs.text(textFocusTime) }
+
+// NoStatistics says "No statistics yet"
+// in the language the app shows under cx.
+func NoStatistics(cx *core.Scope) string { return textFor(cx, textNoStatistics) }
+
+// NoStatistics is the package's NoStatistics in the language of msgs.
+func (msgs Messages) NoStatistics() string { return msgs.text(textNoStatistics) }
+
+// Reminders says "Reminders"
+// in the language the app shows under cx.
+func Reminders(cx *core.Scope) string { return textFor(cx, textReminders) }
+
+// Reminders is the package's Reminders in the language of msgs.
+func (msgs Messages) Reminders() string { return msgs.text(textReminders) }
+
+// Language says "Language"
+// in the language the app shows under cx.
+func Language(cx *core.Scope) string { return textFor(cx, textLanguage) }
+
+// Language is the package's Language in the language of msgs.
+func (msgs Messages) Language() string { return msgs.text(textLanguage) }
+
+// SystemLanguage says "System"
+// in the language the app shows under cx.
+func SystemLanguage(cx *core.Scope) string { return textFor(cx, textSystemLanguage) }
+
+// SystemLanguage is the package's SystemLanguage in the language of msgs.
+func (msgs Messages) SystemLanguage() string { return msgs.text(textSystemLanguage) }
+
+// English says "English"
+// in the language the app shows under cx.
+func English(cx *core.Scope) string { return textFor(cx, textEnglish) }
+
+// English is the package's English in the language of msgs.
+func (msgs Messages) English() string { return msgs.text(textEnglish) }
+
+// SimplifiedChinese says "简体中文"
+// in the language the app shows under cx.
+func SimplifiedChinese(cx *core.Scope) string { return textFor(cx, textSimplifiedChinese) }
+
+// SimplifiedChinese is the package's SimplifiedChinese in the language of msgs.
+func (msgs Messages) SimplifiedChinese() string { return msgs.text(textSimplifiedChinese) }

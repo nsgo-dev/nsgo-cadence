@@ -1,7 +1,7 @@
-// Package store keeps the model in the app's NSGo storage on the device,
-// as versioned JSON, and migrates older versions. It is the model's only
-// writer: screens read the model through its signals and change it through
-// its methods.
+// Package store keeps the model and the settings in the app's NSGo
+// storage on the device, as versioned JSON, and migrates older versions.
+// It is their only writer: screens read them through its signals and
+// change them through its methods.
 package store
 
 import (
@@ -27,9 +27,10 @@ var migrations []migration
 
 // Store holds the model for one app.
 type Store struct {
-	cx    *core.Scope
-	data  *core.Persisted[model.Data]
-	today *core.Signal[model.Date]
+	cx       *core.Scope
+	data     *core.Persisted[model.Data]
+	settings *core.Persisted[Settings]
+	today    *core.Signal[model.Date]
 }
 
 var storeKey = core.NewKey[*Store]("cadence store", nil)
@@ -41,8 +42,9 @@ func Provide(cx *core.Scope, s *Store) { storeKey.Provide(cx, s) }
 func Use(cx *core.Scope) *Store { return storeKey.Use(cx) }
 
 // New returns the store kept in cx's storage, for the life of cx. It
-// finishes a focus session that ran out while the app was closed, and
-// finishes a running one when it runs out.
+// shows the app in the language the settings chose, finishes a focus
+// session that ran out while the app was closed, and finishes a running
+// one when it runs out.
 func New(cx *core.Scope) *Store { return newStore(cx, migrations) }
 
 func newStore(cx *core.Scope, steps []migration) *Store {
@@ -62,6 +64,10 @@ func newStore(cx *core.Scope, steps []migration) *Store {
 			return data, nil
 		},
 	})
+	s.settings = newSettings(cx)
+	if lang := s.settings.GetUntracked().Language; lang != "" {
+		cx.SetLocale(lang)
+	}
 	s.today = core.NewSignal(cx, model.DateOf(cx.WallTime()))
 	s.followDays()
 	s.settle()

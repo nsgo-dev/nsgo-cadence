@@ -30,6 +30,11 @@ widgets:
 live_activities:
   enabled: true
 
+android:
+  # Reminders are notifications, which Android 13 and later ask the user
+  # for.
+  permissions: [android.permission.POST_NOTIFICATIONS]
+
 dev:
   # native: this machine's backend; web: the browser; ios: a connected iPhone; ios_simulator; android: a connected device or emulator.
   target: native

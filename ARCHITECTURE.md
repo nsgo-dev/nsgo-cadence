@@ -32,6 +32,8 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 
 **Check-in.** A screen asks the store to check a habit in. The store applies the model's rules and saves the result, and the screens update through their signals. `services/` then refreshes the widget and reschedules that habit's reminders.
 
+**Reminders.** The app asks for notifications when the user first turns a habit's reminder on, never at launch. `services/` schedules one notification per habit per day for the week ahead, so reminders come while the app is closed, and replaces them whenever the habits, check-ins, day or settings change.
+
 **Focus.** Starting a session stores its start time and length rather than a ticking counter, so the timer survives a restart. The screen, tray, Live Activity, Live Update and watch each draw the remaining time from that state. Finishing a session tied to a habit checks it in through the check-in flow.
 
 ## Data and state

@@ -106,12 +106,20 @@ func TestRemindersFollowHabits(t *testing.T) {
 }
 
 // TestRemindersAtLaunch schedules the stored habits' reminders as the app
-// starts where the user allowed them, and asks nothing where not yet.
+// starts where the user allowed them, and asks nothing where not yet. A
+// permission given elsewhere, as for Android's Live Updates, schedules
+// them from the next change on.
 func TestRemindersAtLaunch(t *testing.T) {
 	stored := seed(t, "en")
 	eachLookIn(t, scheduling, func(t *testing.T, app *nsgotest.App) {
 		if len(app.PendingNotifications) != 0 || app.NotificationPermission != core.NotificationsNotAsked {
 			t.Errorf("before asking, the app scheduled %d reminders and left notifications %v", len(app.PendingNotifications), app.NotificationPermission)
+		}
+		app.NotificationPermission = core.NotificationsGranted
+		show(app, "today")
+		app.Press("role:checkbox Run")
+		if len(pending(app, "Read")) == 0 {
+			t.Error("Read's reminders were not scheduled once notifications were allowed elsewhere")
 		}
 	}, nsgotest.Storage(withReminder(t, stored)))
 	eachLookIn(t, scheduling, func(t *testing.T, app *nsgotest.App) {

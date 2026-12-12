@@ -29,10 +29,9 @@ const (
 // day, so a check-in takes away that day's alone.
 type reminders struct {
 	cx *core.Scope
-	// allowed is whether the user lets the app show notifications, and
-	// checked whether the app asked the system yet in this run.
+	// allowed is whether the user lets the app show notifications, as
+	// the system last answered.
 	allowed *core.Signal[bool]
-	checked bool
 	// shown are the reminders this run scheduled, by ID; nil until the
 	// first schedule cleared those of earlier runs.
 	shown map[string]core.Notification
@@ -66,10 +65,11 @@ func startReminders(cx *core.Scope, s *store.Store) {
 		now := cx.WallTime()
 		want := plan(locales.For(cx), s.Data(), s.Today(), s.WeekStart(), now)
 		if !r.allowed.Get() {
-			// Checking asks nothing, but on macOS it already touches the
-			// notification center, so only a user with reminders does.
-			if len(want) > 0 && !r.checked {
-				r.checked = true
+			// Checking asks nothing, so it follows a permission given
+			// elsewhere, such as for Android's Live Updates. On macOS it
+			// already touches the notification center, so only a user with
+			// reminders does.
+			if len(want) > 0 {
 				cx.NotificationPermission(r.answered)
 			}
 			return
@@ -80,7 +80,6 @@ func startReminders(cx *core.Scope, s *store.Store) {
 
 // answered follows the permission p the system answered with.
 func (r *reminders) answered(p core.NotificationPermission) {
-	r.checked = true
 	r.allowed.Set(p == core.NotificationsGranted)
 }
 

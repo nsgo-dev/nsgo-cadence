@@ -30,6 +30,7 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 - Use the platform's native control where NSGo offers one, as `mobile.TabBar` with Liquid Glass on iOS or Material on Android, and `core.SystemSwitch`.
 - Follow the system's light and dark appearance, and read colors where NSGo reruns styles, so a change restyles in place.
 - Take motion from the design language as well, such as springs on Apple platforms and Material's expressive motion on Android.
+- Replace a component's `look/internal/plain` placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
 
 ## Shells
 

@@ -13,8 +13,9 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 | `look/` | The contract: the components and the navigation shell every look provides |
 | `look/apple`, `look/material`, `look/fluent`, `look/adwaita`, `look/web`, `look/harmony`, `look/weui` | One design language each |
 | `look/selected/` | Picks the platform's look by build constraint |
+| `look/internal/plain` | A placeholder of every component on `base`, which a look draws until it has its own |
 | `services/` | Notifications, widgets, Live Activities, haptics, tray and global shortcuts, each a no-op where the platform lacks it |
-| `resources/` | Message catalogs in English and Simplified Chinese, icons and other assets |
+| `resources/` | What every package carries: the message catalogs in English and Simplified Chinese (`resources/locales`) and other files read at run time |
 | `assets/` | The app icon: an Icon Composer project, and a PNG exported from it for the targets that cannot use one |
 
 ## Boundaries

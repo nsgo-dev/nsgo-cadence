@@ -31,6 +31,9 @@ deleteHabitTitle: 删除“{name}”？
 deleteHabitDetail: 它的打卡记录也会一起删除。
 delete: 删除
 
+progressWidget: 今日进度
+progressWidgetDescription: 今天的习惯已打卡几项。
+
 length: 时长
 minutes: "{count, number} 分钟"
 habit: 习惯

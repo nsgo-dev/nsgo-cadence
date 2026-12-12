@@ -5,7 +5,10 @@ package locales
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
+	"maps"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 // Source is the language the messages are written in.
@@ -76,7 +79,9 @@ type Translation struct {
 	CheckInsOn       func(date string, count int) string
 }
 
-var supplied = map[string]Translation{}
+var supplyMu sync.Mutex
+
+var supplied atomic.Pointer[map[string]Translation]
 
 // The indexes of the messages without arguments in the tables.
 const (
@@ -104,6 +109,8 @@ const (
 	textDeleteHabit
 	textDeleteHabitDetail
 	textDelete
+	textProgressWidget
+	textProgressWidgetDescription
 	textLength
 	textHabit
 	textNoHabit
@@ -152,6 +159,8 @@ var keyOfText = [numTexts]string{
 	"deleteHabit",
 	"deleteHabitDetail",
 	"delete",
+	"progressWidget",
+	"progressWidgetDescription",
 	"length",
 	"habit",
 	"noHabit",
@@ -173,19 +182,19 @@ var keyOfText = [numTexts]string{
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteLengthHabitNo habitStartPauseResumeFinishPausedStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
+var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteToday's progressHow many of today's habits you have checked in.LengthHabitNo habitStartPauseResumeFinishPausedStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
 	[]uint16{
 		7, 8, 5, 5, 10, 8, 9, 10, 13, 17, 4, 4, 5, 6, 9, 10,
-		6, 8, 4, 4, 6, 12, 34, 6, 6, 5, 8, 5, 5, 6, 6, 6,
-		7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
+		6, 8, 4, 4, 6, 12, 34, 6, 16, 47, 6, 5, 8, 5, 5, 6,
+		6, 6, 7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除时长习惯不关联习惯开始暂停继续结束已暂停连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
+var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除今日进度今天的习惯已打卡几项。时长习惯不关联习惯开始暂停继续结束已暂停连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
 	[]uint16{
 		7, 6, 6, 6, 6, 6, 12, 12, 15, 30, 6, 6, 6, 6, 6, 6,
-		6, 6, 6, 6, 6, 12, 39, 6, 6, 6, 15, 6, 6, 6, 6, 9,
-		12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
+		6, 6, 6, 6, 6, 12, 39, 6, 12, 33, 6, 6, 15, 6, 6, 6,
+		6, 9, 12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -202,7 +211,7 @@ func texts(lang string) *i18n.Texts {
 
 // suppliedTexts are the messages without arguments other packages
 // supply, by language and index.
-var suppliedTexts = map[string]*[numTexts]string{}
+var suppliedTexts atomic.Pointer[map[string]*[numTexts]string]
 
 // text says the message without arguments at i in the language of msgs,
 // else of the languages it falls back to, else of the source.
@@ -212,9 +221,12 @@ func (msgs Messages) text(i int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, textsEn.At(i))
 	}
+	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if t := suppliedTexts[lang]; t != nil && t[i] != "" {
-			return t[i]
+		if st != nil {
+			if t := (*st)[lang]; t != nil && t[i] != "" {
+				return t[i]
+			}
 		}
 		if lang == "" {
 			return textsEn.At(i)
@@ -239,19 +251,32 @@ func textFor(cx *core.Scope, i int) string {
 // nsgo writes the calls, in the package that supplies them, which runs
 // them as it initializes.
 func Supply(lang string, t Translation) {
+	supplyMu.Lock()
+	defer supplyMu.Unlock()
 	if len(t.Texts) > 0 {
-		st := suppliedTexts[lang]
-		if st == nil {
-			st = new([numTexts]string)
-			suppliedTexts[lang] = st
+		next := map[string]*[numTexts]string{}
+		if old := suppliedTexts.Load(); old != nil {
+			next = make(map[string]*[numTexts]string, len(*old)+1)
+			maps.Copy(next, *old)
+		}
+		var st [numTexts]string
+		if prev := next[lang]; prev != nil {
+			st = *prev
 		}
 		for i, key := range keyOfText {
 			if s, ok := t.Texts[key]; ok {
 				st[i] = s
 			}
 		}
+		next[lang] = &st
+		suppliedTexts.Store(&next)
 	}
-	s := supplied[lang]
+	next := map[string]Translation{}
+	if old := supplied.Load(); old != nil {
+		next = make(map[string]Translation, len(*old)+1)
+		maps.Copy(next, *old)
+	}
+	s := next[lang]
 	if t.DoneToday != nil {
 		s.DoneToday = t.DoneToday
 	}
@@ -282,7 +307,8 @@ func Supply(lang string, t Translation) {
 	if t.CheckInsOn != nil {
 		s.CheckInsOn = t.CheckInsOn
 	}
-	supplied[lang] = s
+	next[lang] = s
+	supplied.Store(&next)
 	Catalog.Add(lang)
 }
 
@@ -378,9 +404,12 @@ func (msgs Messages) DoneToday(done int, target int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DoneToday(done, target))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DoneToday; f != nil {
-			return f(done, target)
+		if s != nil {
+			if f := (*s)[lang].DoneToday; f != nil {
+				return f(done, target)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -402,9 +431,12 @@ func (msgs Messages) DoneThisWeek(done int, target int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DoneThisWeek(done, target))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DoneThisWeek; f != nil {
-			return f(done, target)
+		if s != nil {
+			if f := (*s)[lang].DoneThisWeek; f != nil {
+				return f(done, target)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -426,9 +458,12 @@ func (msgs Messages) Edit(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Edit(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].Edit; f != nil {
-			return f(name)
+		if s != nil {
+			if f := (*s)[lang].Edit; f != nil {
+				return f(name)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -497,9 +532,12 @@ func (msgs Messages) TimesADay(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TimesADay(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].TimesADay; f != nil {
-			return f(count)
+		if s != nil {
+			if f := (*s)[lang].TimesADay; f != nil {
+				return f(count)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -528,9 +566,12 @@ func (msgs Messages) TimesAWeek(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TimesAWeek(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].TimesAWeek; f != nil {
-			return f(count)
+		if s != nil {
+			if f := (*s)[lang].TimesAWeek; f != nil {
+				return f(count)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -594,9 +635,12 @@ func (msgs Messages) DeleteHabitTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DeleteHabitTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DeleteHabitTitle; f != nil {
-			return f(name)
+		if s != nil {
+			if f := (*s)[lang].DeleteHabitTitle; f != nil {
+				return f(name)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -621,6 +665,24 @@ func Delete(cx *core.Scope) string { return textFor(cx, textDelete) }
 // Delete is the package's Delete in the language of msgs.
 func (msgs Messages) Delete() string { return msgs.text(textDelete) }
 
+// ProgressWidget says "Today's progress"
+// in the language the app shows under cx.
+func ProgressWidget(cx *core.Scope) string { return textFor(cx, textProgressWidget) }
+
+// ProgressWidget is the package's ProgressWidget in the language of msgs.
+func (msgs Messages) ProgressWidget() string { return msgs.text(textProgressWidget) }
+
+// ProgressWidgetDescription says "How many of today's habits you have checked in."
+// in the language the app shows under cx.
+func ProgressWidgetDescription(cx *core.Scope) string {
+	return textFor(cx, textProgressWidgetDescription)
+}
+
+// ProgressWidgetDescription is the package's ProgressWidgetDescription in the language of msgs.
+func (msgs Messages) ProgressWidgetDescription() string {
+	return msgs.text(textProgressWidgetDescription)
+}
+
 // Length says "Length"
 // in the language the app shows under cx.
 func Length(cx *core.Scope) string { return textFor(cx, textLength) }
@@ -637,9 +699,12 @@ func (msgs Messages) Minutes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Minutes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].Minutes; f != nil {
-			return f(count)
+		if s != nil {
+			if f := (*s)[lang].Minutes; f != nil {
+				return f(count)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -717,9 +782,12 @@ func (msgs Messages) StreakDays(current int, longest int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StreakDays(current, longest))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StreakDays; f != nil {
-			return f(current, longest)
+		if s != nil {
+			if f := (*s)[lang].StreakDays; f != nil {
+				return f(current, longest)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -759,9 +827,12 @@ func (msgs Messages) StreakWeeks(current int, longest int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.StreakWeeks(current, longest))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].StreakWeeks; f != nil {
-			return f(current, longest)
+		if s != nil {
+			if f := (*s)[lang].StreakWeeks; f != nil {
+				return f(current, longest)
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -808,9 +879,12 @@ func (msgs Messages) CheckInsOn(date string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.CheckInsOn(date, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].CheckInsOn; f != nil {
-			return f(date, count)
+		if s != nil {
+			if f := (*s)[lang].CheckInsOn; f != nil {
+				return f(date, count)
+			}
 		}
 		switch lang {
 		case "", "en":

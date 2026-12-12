@@ -19,6 +19,17 @@ i18n:
 # nsgo dev uses the same names ending in -dev where they exist, or the files
 # dev.icon names.
 
+# Each widget and Live Activity shows what services/ gives it; it never
+# reads the store.
+widgets:
+  - kind: progress
+    name: progressWidget
+    description: progressWidgetDescription
+    families: [small, medium]
+
+live_activities:
+  enabled: true
+
 dev:
   # native: this machine's backend; web: the browser; ios: a connected iPhone; ios_simulator; android: a connected device or emulator.
   target: native

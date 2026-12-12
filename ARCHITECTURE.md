@@ -15,6 +15,7 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 | `look/selected/` | Picks the platform's look by build constraint |
 | `services/` | Notifications, widgets, Live Activities, haptics, tray and global shortcuts, each a no-op where the platform lacks it |
 | `resources/` | Message catalogs in English and Simplified Chinese, icons and other assets |
+| `assets/` | The app icon: an Icon Composer project, and a PNG exported from it for the targets that cannot use one |
 
 ## Boundaries
 

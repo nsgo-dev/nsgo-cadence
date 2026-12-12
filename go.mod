@@ -2,7 +2,7 @@ module github.com/oneo-dev/test-project-07
 
 go 1.27.5
 
-require github.com/nsgo-dev/nsgo v0.6.1-nightly.20261211.0.20261212132739-88c0bbc2b6f4
+require github.com/nsgo-dev/nsgo v0.6.1-nightly.20261211.0.20261212160736-e0267b36bc2c
 
 require (
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect

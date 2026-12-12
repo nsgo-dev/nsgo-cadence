@@ -17,11 +17,15 @@ const sidebarWidth core.Points = 700
 var barInset = core.NewKey[func() core.Points]("cadence/apple/bar", func() core.Points { return 0 })
 
 // Shell is UIKit's own tab bar, in Liquid Glass, floating over the
-// sections on an iPhone and on a narrow iPad window, and a sidebar of
-// Liquid Glass beside them on a wider iPad window and on a Mac. Each
-// section is built when first shown and kept after, so it keeps its state
-// as the user moves between sections and the window between forms.
+// sections on an iPhone and on a narrow iPad window, a sidebar of Liquid
+// Glass beside them on a wider iPad window and on a Mac, and a vertical
+// page list on a watch. Each section is built when first shown and kept
+// after, so it keeps its state as the user moves between sections and the
+// window between forms.
 func (Look) Shell(cx *core.Scope, s look.Shell) core.Node {
+	if isWatch(cx) {
+		return watchShell(cx, s)
+	}
 	if isMac(cx) {
 		cx.SetTheme(themes.mac())
 	} else {
@@ -165,9 +169,13 @@ func sidebar(cx *core.Scope, s look.Shell, selected *core.Signal[int]) core.Node
 // background. On an iPhone and an iPad it is a large title, under a
 // toolbar of the page's actions that shows the title small, over a
 // scroll edge's frosted glass, once it scrolls away. On a Mac the title
-// and the actions sit in a toolbar above the content.
+// and the actions sit in a toolbar above the content. On a watch it is a
+// page of the list.
 func (Look) Page(cx *core.Scope, p look.Page) core.Node {
 	m := sizes(cx)
+	if m.watch {
+		return watchPage(cx, p)
+	}
 	scrolled := core.NewSignal(cx, false)
 	const toolbar core.Points = 52
 	actions := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: func() []core.Node {

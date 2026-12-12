@@ -34,6 +34,7 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 - A look embeds `plain.Look` and overrides each component as it draws it. Replace a placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
 - Keep the test IDs the contract's comments name, such as each option's, so the screens' tests run in every look. The system draws a native tab bar's tabs, so a look that uses one names the bar `tab-bar`, and the tests choose its tabs with `SelectTab`.
 - Native controls and Liquid Glass follow the system's appearance, not one a test pins, so check them in dark by switching the simulator's or the Mac's appearance.
+- A watch is always dark, so the Apple look forces dark there and is checked in dark only. Its scroll view glides on after a test's drag, so tests on the watch press only what shows without scrolling.
 
 ## Shells
 

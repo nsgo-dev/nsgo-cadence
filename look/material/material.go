@@ -1,7 +1,8 @@
 // Package material draws Cadence in Material 3 Expressive on Android:
 // the system's navigation bar and switch where NSGo has them, and the rest
-// drawn on base in Material's baseline colors, type scale, shapes and
-// spring motion, with Material Symbols.
+// drawn on base in the device's dynamic colors, or Material's baseline
+// ones, and its type scale, shapes and spring motion, with Material
+// Symbols.
 package material
 
 import (

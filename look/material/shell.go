@@ -15,9 +15,13 @@ const railWidth core.Points = 96
 // on a compact window, and a navigation rail beside them from the medium
 // window class up. Each section is built when first shown and kept after,
 // so it keeps its state as the user moves between sections and the window
-// between forms.
+// between forms. It shows the device's dynamic colors where it has them,
+// following a new wallpaper in place.
 func (Look) Shell(cx *core.Scope, s look.Shell) core.Node {
-	cx.SetTheme(theme())
+	// The theme is set before what it colors is built, then set again as
+	// the device's colors change.
+	cx.SetTheme(themeIn(cx.Env().DynamicColors()))
+	cx.Effect(func() { cx.SetTheme(themeIn(cx.Env().DynamicColors())) })
 	selected := core.NewSignal(cx, 0)
 	choose := func(i int) {
 		if i != selected.GetUntracked() {

@@ -190,6 +190,12 @@ var (
 	move = core.Transition{Duration: 250 * time.Millisecond, Easing: pointToPoint}
 )
 
+// faint is the opacity an overlay that takes presses fades in from,
+// rather than none: it keeps its starting style until the next frame,
+// which never comes while a test's clock stands still, and Windows
+// neither hits nor focuses a view with no opacity.
+const faint = 0.01
+
 // place is where a component is drawn, which decides its form.
 type place uint8
 

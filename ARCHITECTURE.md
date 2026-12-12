@@ -6,7 +6,7 @@ Cadence is one Go app on [NSGo](https://github.com/nsgo-dev/nsgo) that builds fo
 
 | Path | Responsibility |
 | --- | --- |
-| `nsgo.yaml`, `main.go` | The project file and the entry point, which hands the selected look to the screens |
+| `nsgo.yaml`, `main.go` | The project file and the entry point, which hands the selected look to the screens and opens the window as it asks |
 | `model/` | Habits, check-ins, focus sessions, streaks and statistics, in plain Go |
 | `store/` | Keeps the model and the settings in the app's storage, migrates older versions and gives them to the screens as signals |
 | `screens/` | Today, the habit editor, focus, statistics and settings, written against `look` |

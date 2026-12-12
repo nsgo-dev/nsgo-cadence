@@ -57,7 +57,7 @@ func (Look) Field(cx *core.Scope, f look.Field) core.Node {
 		StyleFunc: func() core.Style {
 			return core.Style{Color: cx.Palette().Text, PlaceholderColor: cx.Palette().TextMuted, CaretColor: cx.Palette().Text}
 		}}
-	width := core.Style{}
+	width := core.Style{AlignSelf: core.AlignStretch}
 	if placeKey.Use(cx) == inCard {
 		width = core.Style{Width: core.Pt(280)}
 	}
@@ -160,7 +160,7 @@ func (Look) Select(cx *core.Scope, s look.Select) core.Node {
 		PopupStyleFunc: func() core.Style {
 			return core.Style{Background: color(cx, "flyout"), BorderColor: color(cx, "flyoutStroke"), ShadowColor: core.RGBA(0, 0.14)}
 		},
-		StartingStyle: core.Style{Opacity: core.Alpha(0), Transform: core.Transform{TranslateY: -12}, Transition: enter},
+		StartingStyle: core.Style{Opacity: core.Alpha(faint), Transform: core.Transform{TranslateY: -12}, Transition: enter},
 		EndingStyle:   core.Style{Opacity: core.Alpha(0), Transition: leave},
 		ItemStyle:     core.Style{MinHeight: core.Pt(control + 4), Direction: core.Row, AlignItems: core.AlignCenter, Margin: core.Edges{Top: 2, Bottom: 2, Left: 5, Right: 5}, CornerRadius: controlRadius},
 		ItemStyleFunc: func() core.Style {

@@ -4,6 +4,7 @@ package screens
 
 import (
 	"testing"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -38,10 +39,32 @@ func fluentScreenshots(t *testing.T, lang string, dark bool) {
 	app.Screenshot(name("today-checked"))
 	app.Press("id:habit-read-edit")
 	app.Find("id:habit-save")
+	// The dialog comes in on the test's clock.
+	app.Advance(time.Second)
 	app.Screenshot(name("editor"))
+}
+
+// fluentCompactScreenshots saves Today on a window too narrow for the
+// open pane, with the pane compact and opened over the content.
+func fluentCompactScreenshots(t *testing.T, dark bool) {
+	if nsgotest.Target() == "" {
+		t.Skip("screenshots need a target's pixels")
+	}
+	appearance := "light"
+	if dark {
+		appearance = "dark"
+	}
+	app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.Size(820, 640),
+		nsgotest.Environment(core.Environment{Dark: dark}), nsgotest.Storage(seed(t, "en")))
+	app.Screenshot("en-" + appearance + "/compact")
+	app.Press("id:pane-toggle")
+	app.Advance(time.Second)
+	app.Screenshot("en-" + appearance + "/compact-open")
 }
 
 func TestFluentScreenshotsEnglishLight(t *testing.T) { fluentScreenshots(t, "en", false) }
 func TestFluentScreenshotsEnglishDark(t *testing.T)  { fluentScreenshots(t, "en", true) }
 func TestFluentScreenshotsChineseLight(t *testing.T) { fluentScreenshots(t, "zh-Hans", false) }
 func TestFluentScreenshotsChineseDark(t *testing.T)  { fluentScreenshots(t, "zh-Hans", true) }
+func TestFluentCompactLight(t *testing.T)            { fluentCompactScreenshots(t, false) }
+func TestFluentCompactDark(t *testing.T)             { fluentCompactScreenshots(t, true) }

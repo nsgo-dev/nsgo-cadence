@@ -257,9 +257,9 @@ func (Look) Sheet(cx *core.Scope, s look.Sheet) core.Node {
 			return core.Style{Background: color(cx, "solidBase"), Color: cx.Palette().Text, BorderColor: color(cx, "surfaceStroke"),
 				ShadowColor: core.RGBA(0, 0.37), MaxHeight: core.Pt(max(cx.Env().Window().Height-48, 280))}
 		},
-		StartingStyle:         core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 1.05}, Transition: enter},
+		StartingStyle:         core.Style{Opacity: core.Alpha(faint), Transform: core.Transform{Scale: 1.05}, Transition: enter},
 		EndingStyle:           core.Style{Opacity: core.Alpha(0), Transform: core.Transform{Scale: 1.05}, Transition: leave},
-		BackdropStartingStyle: core.Style{Opacity: core.Alpha(0), Transition: enter},
+		BackdropStartingStyle: core.Style{Opacity: core.Alpha(faint), Transition: enter},
 		BackdropEndingStyle:   core.Style{Opacity: core.Alpha(0), Transition: leave},
 		Children: []core.Node{
 			core.View{Style: core.Style{FlexShrink: core.Shrink(1), Gap: 12, Padding: core.Edges{Top: 24, Left: 24, Right: 24}},

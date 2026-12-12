@@ -12,6 +12,7 @@ import (
 
 	"github.com/oneo-dev/test-project-07/look"
 	"github.com/oneo-dev/test-project-07/look/apple"
+	"github.com/oneo-dev/test-project-07/look/fluent"
 	"github.com/oneo-dev/test-project-07/look/material"
 	"github.com/oneo-dev/test-project-07/look/web"
 )
@@ -38,6 +39,7 @@ var looks = []struct {
 	{"watch", apple.Look{}, []nsgotest.Option{watch, nsgotest.Size(187, 223)}},
 	{"android", material.Look{}, []nsgotest.Option{androidPhone}},
 	{"android-tablet", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
+	{"windows", fluent.Look{}, []nsgotest.Option{windows, nsgotest.Size(1280, 800)}},
 }
 
 var (
@@ -48,6 +50,8 @@ var (
 
 	androidPhone  = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
 	androidTablet = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet})
+
+	windows = nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop})
 )
 
 // eachLook runs test in each look, on a phone's window or, with wide, a
@@ -501,4 +505,54 @@ func TestMaterialFollowsDynamicColors(t *testing.T) {
 	check(app, "after a new green wallpaper", green.Light.Surface, green.Light.SecondaryContainer)
 	app.SetDynamicColors(nil)
 	check(app, "once dynamic colors are gone", core.RGB(0xfef7ff), core.RGB(0xe8def8))
+}
+
+// TestFluentShell keeps the navigation pane open on a wide window, with
+// each section's name, and compact on a narrower one, where its toggle
+// opens it over the content until the user picks a section; the
+// sections keep their state throughout.
+func TestFluentShell(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target's window keeps its size")
+	}
+	app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), windows, nsgotest.Size(1280, 800))
+	app.Find("text:Cadence")
+	if w := app.Find("id:tab-focus").Frame.Size.Width; w < 200 {
+		t.Fatalf("a wide window's pane is %v wide, want it open", w)
+	}
+	app.Press("id:tab-focus")
+	app.Press("id:focus-length-15")
+
+	app.Resize(800, 700)
+	app.Settle()
+	if w := app.Find("id:tab-focus").Frame.Size.Width; w > 48 {
+		t.Fatalf("a narrower window's pane is %v wide, want it compact", w)
+	}
+	app.Find("id:focus >> text:15:00")
+	app.Press("id:pane-toggle")
+	app.Settle()
+	if w := app.Find("id:tab-today").Frame.Size.Width; w < 200 {
+		t.Fatalf("the toggle opened the pane %v wide", w)
+	}
+	app.Press("id:tab-today")
+	app.Settle()
+	if w := app.Find("id:tab-today").Frame.Size.Width; w > 48 {
+		t.Errorf("picking a section left the pane %v wide over the content", w)
+	}
+	app.Press("id:tab-focus")
+	app.Find("id:focus >> text:15:00")
+}
+
+// TestFluentFollowsAppearance draws the Fluent look in the system's light
+// or dark appearance.
+func TestFluentFollowsAppearance(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target is the device it runs on")
+	}
+	for _, dark := range []bool{false, true} {
+		app := nsgotest.Start(t, Root(fluent.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop, Dark: dark}))
+		if got := app.Find("id:today").Parent.Parent.Parent.Style.Background.Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the window is dark %v", dark, got)
+		}
+	}
 }

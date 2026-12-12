@@ -11,6 +11,14 @@ import (
 	"github.com/oneo-dev/test-project-07/model"
 )
 
+// skipOnTarget skips a test of the reminders a device's own notification
+// center would take in the test's place.
+func skipOnTarget(t *testing.T) {
+	if nsgotest.Target() != "" {
+		t.Skip("a target schedules the reminders in its own notification center")
+	}
+}
+
 // scheduling is a device's environment where notifications can wait for
 // a later time.
 func scheduling(env core.Environment) core.Environment {
@@ -49,6 +57,7 @@ func daysAt(from, n, hour int) []time.Time {
 }
 
 func TestRemindersFollowHabits(t *testing.T) {
+	skipOnTarget(t)
 	eachLookIn(t, scheduling, func(t *testing.T, app *nsgotest.App) {
 		addHabit(app, "Run", false, 1)
 		if app.NotificationPermission != core.NotificationsNotAsked {
@@ -110,6 +119,7 @@ func TestRemindersFollowHabits(t *testing.T) {
 // permission given elsewhere, as for Android's Live Updates, schedules
 // them from the next change on.
 func TestRemindersAtLaunch(t *testing.T) {
+	skipOnTarget(t)
 	stored := seed(t, "en")
 	eachLookIn(t, scheduling, func(t *testing.T, app *nsgotest.App) {
 		if len(app.PendingNotifications) != 0 || app.NotificationPermission != core.NotificationsNotAsked {

@@ -56,6 +56,7 @@ var Parameters = map[string][]string{
 	"TimesAWeek":       {"count"},
 	"DeleteHabitTitle": {"name"},
 	"Minutes":          {"count"},
+	"TimeLeft":         {"time_"},
 	"StreakDays":       {"current", "longest"},
 	"StreakWeeks":      {"current", "longest"},
 	"CheckInsOn":       {"date", "count"},
@@ -74,6 +75,7 @@ type Translation struct {
 	TimesAWeek       func(count int) string
 	DeleteHabitTitle func(name string) string
 	Minutes          func(count int) string
+	TimeLeft         func(time_ string) string
 	StreakDays       func(current int, longest int) string
 	StreakWeeks      func(current int, longest int) string
 	CheckInsOn       func(date string, count int) string
@@ -119,6 +121,10 @@ const (
 	textResume
 	textFinish
 	textPaused
+	textStartFocus
+	textFinishFocus
+	textOpenApp
+	textQuitApp
 	textStreaks
 	textCheckIns
 	textCompletion
@@ -169,6 +175,10 @@ var keyOfText = [numTexts]string{
 	"resume",
 	"finish",
 	"paused",
+	"startFocus",
+	"finishFocus",
+	"openApp",
+	"quitApp",
 	"streaks",
 	"checkIns",
 	"completion",
@@ -182,19 +192,19 @@ var keyOfText = [numTexts]string{
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteToday's progressHow many of today's habits you have checked in.LengthHabitNo habitStartPauseResumeFinishPausedStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
+var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteToday's progressHow many of today's habits you have checked in.LengthHabitNo habitStartPauseResumeFinishPausedStart focusFinish focusOpen CadenceQuit CadenceStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
 	[]uint16{
 		7, 8, 5, 5, 10, 8, 9, 10, 13, 17, 4, 4, 5, 6, 9, 10,
 		6, 8, 4, 4, 6, 12, 34, 6, 16, 47, 6, 5, 8, 5, 5, 6,
-		6, 6, 7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
+		6, 6, 11, 12, 12, 12, 7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除今日进度今天的习惯已打卡几项。时长习惯不关联习惯开始暂停继续结束已暂停连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
+var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除今日进度今天的习惯已打卡几项。时长习惯不关联习惯开始暂停继续结束已暂停开始专注结束专注打开 Cadence退出 Cadence连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
 	[]uint16{
 		7, 6, 6, 6, 6, 6, 12, 12, 15, 30, 6, 6, 6, 6, 6, 6,
 		6, 6, 6, 6, 6, 12, 39, 6, 12, 33, 6, 6, 15, 6, 6, 6,
-		6, 9, 12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
+		6, 9, 12, 12, 14, 14, 12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -297,6 +307,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.Minutes != nil {
 		s.Minutes = t.Minutes
+	}
+	if t.TimeLeft != nil {
+		s.TimeLeft = t.TimeLeft
 	}
 	if t.StreakDays != nil {
 		s.StreakDays = t.StreakDays
@@ -763,6 +776,61 @@ func Paused(cx *core.Scope) string { return textFor(cx, textPaused) }
 
 // Paused is the package's Paused in the language of msgs.
 func (msgs Messages) Paused() string { return msgs.text(textPaused) }
+
+// StartFocus says "Start focus"
+// in the language the app shows under cx.
+func StartFocus(cx *core.Scope) string { return textFor(cx, textStartFocus) }
+
+// StartFocus is the package's StartFocus in the language of msgs.
+func (msgs Messages) StartFocus() string { return msgs.text(textStartFocus) }
+
+// FinishFocus says "Finish focus"
+// in the language the app shows under cx.
+func FinishFocus(cx *core.Scope) string { return textFor(cx, textFinishFocus) }
+
+// FinishFocus is the package's FinishFocus in the language of msgs.
+func (msgs Messages) FinishFocus() string { return msgs.text(textFinishFocus) }
+
+// TimeLeft says "{time} left"
+// in the language the app shows under cx.
+//
+// How long the focus session under way has to run, as the tray icon's tooltip says, such as 12:34 left.
+func TimeLeft(cx *core.Scope, time_ string) string { return For(cx).TimeLeft(time_) }
+
+// TimeLeft is the package's TimeLeft in the language of msgs.
+func (msgs Messages) TimeLeft(time_ string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TimeLeft(time_))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if s != nil {
+			if f := (*s)[lang].TimeLeft; f != nil {
+				return f(time_)
+			}
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(time_) + " left"
+		case "zh-Hans":
+			return "还剩 " + time_
+		}
+	}
+}
+
+// OpenApp says "Open Cadence"
+// in the language the app shows under cx.
+func OpenApp(cx *core.Scope) string { return textFor(cx, textOpenApp) }
+
+// OpenApp is the package's OpenApp in the language of msgs.
+func (msgs Messages) OpenApp() string { return msgs.text(textOpenApp) }
+
+// QuitApp says "Quit Cadence"
+// in the language the app shows under cx.
+func QuitApp(cx *core.Scope) string { return textFor(cx, textQuitApp) }
+
+// QuitApp is the package's QuitApp in the language of msgs.
+func (msgs Messages) QuitApp() string { return msgs.text(textQuitApp) }
 
 // Streaks says "Streaks"
 // in the language the app shows under cx.

@@ -49,6 +49,13 @@ pause: Pause
 resume: Resume
 finish: Finish
 paused: Paused
+startFocus: Start focus
+finishFocus: Finish focus
+timeLeft:
+  message: "{time} left"
+  description: How long the focus session under way has to run, as the tray icon's tooltip says, such as 12:34 left.
+openApp: Open Cadence
+quitApp: Quit Cadence
 
 streaks: Streaks
 streakDays: "{current, plural, one {# day} other {# days}} · best {longest, plural, one {# day} other {# days}}"

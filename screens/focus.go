@@ -22,7 +22,7 @@ const noHabit = "none"
 // focus runs the focus timer.
 func focus(cx *core.Scope) core.Node {
 	s := store.Use(cx)
-	length := core.NewSignal(cx, 25)
+	length := core.NewSignal(cx, int(model.FocusLength/time.Minute))
 	chosen := core.NewSignal(cx, noHabit)
 	// tick moves on each second of the time left while a session runs,
 	// for what reads it.

@@ -2,7 +2,6 @@ package services
 
 import (
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -121,8 +120,7 @@ func contentOf(msgs locales.Messages, d model.Data, f model.FocusSession, now ti
 func (c focusContent) activity() widget.ActivityContent {
 	a := widget.ActivityContent{Title: c.title, Body: c.body, Symbol: "timer"}
 	if c.due.IsZero() {
-		secs := int((c.left + time.Second - 1) / time.Second)
-		a.Status = fmt.Sprintf("%02d:%02d", secs/60, secs%60)
+		a.Status = clockText(c.left)
 		a.Symbol = "pause.circle"
 	} else {
 		a.Timer, a.Stale = c.due, c.due

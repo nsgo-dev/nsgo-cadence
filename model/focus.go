@@ -4,6 +4,10 @@ import (
 	"time"
 )
 
+// FocusLength is how long a session focuses for unless the user picks
+// another length.
+const FocusLength = 25 * time.Minute
+
 // FocusSession is a Pomodoro-style focus session. It keeps when it ran,
 // never a counter that ticks, so the time left survives a restart: it is
 // worked out from the clock whenever it is read.

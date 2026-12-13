@@ -37,7 +37,7 @@ Cadence is in early development and has no release yet. Run it from source, as [
 
 1. Add a habit, with how often you want to do it and when to be reminded.
 2. Check it in from Today when you have done it.
-3. Start a focus session, tied to a habit or on its own.
+3. Start a focus session, tied to a habit or on its own. On a desktop, Ctrl+Alt+Shift+F (Command+Option+Shift+F on a Mac) starts or finishes one from any app.
 4. Open Statistics to see your streaks and focus time.
 
 ## Development

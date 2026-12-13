@@ -43,6 +43,11 @@ pause: 暂停
 resume: 继续
 finish: 结束
 paused: 已暂停
+startFocus: 开始专注
+finishFocus: 结束专注
+timeLeft: "还剩 {time}"
+openApp: 打开 Cadence
+quitApp: 退出 Cadence
 
 streaks: 连续打卡
 streakDays: "当前 {current, number} 天 · 最长 {longest, number} 天"

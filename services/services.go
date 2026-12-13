@@ -11,11 +11,13 @@ import (
 
 // Start runs the services for the life of cx, following s: the habits'
 // reminders, the widget of today's progress, the Live Activity of the
-// focus session under way and the haptics of check-ins and the timer.
-// AskForReminders reaches the reminders from cx and the scopes below it.
+// focus session under way, the haptics of check-ins and the timer, and
+// the tray icon and global shortcut of focus. AskForReminders reaches the
+// reminders from cx and the scopes below it.
 func Start(cx *core.Scope, s *store.Store) {
 	startReminders(cx, s)
 	startWidget(cx, s)
 	startActivity(cx, s)
 	startHaptics(cx, s)
+	startTray(cx, s)
 }

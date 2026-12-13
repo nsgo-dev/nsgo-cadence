@@ -14,6 +14,7 @@ import (
 	"github.com/oneo-dev/test-project-07/look/adwaita"
 	"github.com/oneo-dev/test-project-07/look/apple"
 	"github.com/oneo-dev/test-project-07/look/fluent"
+	"github.com/oneo-dev/test-project-07/look/harmony"
 	"github.com/oneo-dev/test-project-07/look/material"
 	"github.com/oneo-dev/test-project-07/look/web"
 )
@@ -30,8 +31,9 @@ var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 // Mac, with a sidebar, and on a watch, with a vertical page list; the
 // Material look on an Android phone, with the system's navigation bar,
 // and on a tablet, with a navigation rail; the Fluent look on Windows,
-// with its navigation pane open; and the Adwaita look on Linux, with its
-// split view.
+// with its navigation pane open; the Adwaita look on Linux, with its
+// split view; and the HarmonyOS look on a HarmonyOS phone, which reports
+// itself as Android, with the system's tab bar.
 var looks = []struct {
 	name   string
 	target string
@@ -48,6 +50,7 @@ var looks = []struct {
 	{"android-tablet", "android", material.Look{}, &androidTabletEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
 	{"windows", "windows", fluent.Look{}, &windowsEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
 	{"linux", "linux", adwaita.Look{}, &linuxEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
+	{"harmonyos", "harmonyos", harmony.Look{}, &harmonyEnv, nil},
 }
 
 var (
@@ -58,6 +61,7 @@ var (
 	androidTabletEnv = core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet}
 	windowsEnv       = core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop}
 	linuxEnv         = core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}
+	harmonyEnv       = core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone}
 
 	iPhone        = nsgotest.Environment(iPhoneEnv)
 	iPad          = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
@@ -67,6 +71,7 @@ var (
 	androidTablet = nsgotest.Environment(androidTabletEnv)
 	windows       = nsgotest.Environment(windowsEnv)
 	linux         = nsgotest.Environment(linuxEnv)
+	harmonyPhone  = nsgotest.Environment(harmonyEnv)
 )
 
 // deviceOpts start the app as l's device, in its environment as change
@@ -659,6 +664,47 @@ func TestAdwaitaFollowsAppearance(t *testing.T) {
 		app := nsgotest.Start(t, Root(adwaita.Look{}), nsgotest.Locale("en"), nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop, Dark: dark}))
 		if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
 			t.Errorf("with the dark appearance %v, the window is dark %v", dark, got)
+		}
+	}
+}
+
+// TestHarmonyShell shows the system's tab bar along the bottom and keeps
+// each section's state as the user moves between them.
+func TestHarmonyShell(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && target != "harmonyos" {
+		t.Skip("a target other than HarmonyOS is the device it runs on")
+	}
+	app := nsgotest.Start(t, Root(harmony.Look{}), nsgotest.Locale("en"), harmonyPhone)
+	bar := app.FindMounted("id:tab-bar")
+	if bar.Kind != nsgotest.KindNative {
+		t.Fatal("a HarmonyOS phone has no system tab bar")
+	}
+	if y := origin(bar).Y; y < 600 {
+		t.Fatalf("the tab bar is at %v, want it along the bottom", y)
+	}
+	show(app, "focus")
+	app.Press("id:focus-length-15")
+	show(app, "today")
+	app.Find("id:new-habit")
+	show(app, "focus")
+	app.Find("id:focus >> text:15:00")
+}
+
+// TestHarmonyFollowsAppearance draws the HarmonyOS look, its page and the
+// system's tab bar, in the system's light or dark appearance.
+func TestHarmonyFollowsAppearance(t *testing.T) {
+	if target := nsgotest.Target(); target != "" && target != "harmonyos" {
+		t.Skip("a target other than HarmonyOS is the device it runs on")
+	}
+	for _, dark := range []bool{false, true} {
+		env := harmonyEnv
+		env.Dark = dark
+		app := nsgotest.Start(t, Root(harmony.Look{}), nsgotest.Locale("en"), nsgotest.Environment(env))
+		if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the page is dark %v", dark, got)
+		}
+		if got := core.Color(app.FindMounted("id:tab-bar").NativeProps["background"].(float64)).Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the tab bar is dark %v", dark, got)
 		}
 	}
 }

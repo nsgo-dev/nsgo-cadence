@@ -1,11 +1,11 @@
 package services
 
 import (
-	"strings"
+	"bytes"
+	"image/color"
+	"image/png"
 	"testing"
 	"time"
-
-	"github.com/nsgo-dev/nsgo/core"
 
 	"github.com/oneo-dev/test-project-07/model"
 	"github.com/oneo-dev/test-project-07/resources/locales"
@@ -21,29 +21,57 @@ func focusing(focused time.Duration, paused bool) model.Data {
 	return model.Data{Focus: []model.FocusSession{f}}
 }
 
-func TestTrayIconParses(t *testing.T) {
-	icons := map[string]bool{}
-	check := func(name string, d model.Data, at time.Time) string {
-		t.Helper()
-		src := iconSVG(d, at)
-		if _, err := core.ParseSVG([]byte(src)); err != nil {
-			t.Fatalf("the icon %s does not parse: %v\n%s", name, err, src)
-		}
-		icons[src] = true
-		return src
+// alpha is how opaque ic is at the point x, y of its 18-point square.
+func alpha(t *testing.T, ic trayIcon, x, y float64) uint8 {
+	t.Helper()
+	img, err := png.Decode(bytes.NewReader(ic.png()))
+	if err != nil {
+		t.Fatal(err)
 	}
-	check("at rest", model.Data{}, now)
-	check("paused", focusing(5*time.Minute, true), now)
-	// Each second of a session draws one of iconSteps wedges, the
-	// whole disc first, and still one in its last second.
+	if b := img.Bounds(); b.Dx() != iconPixels || b.Dy() != iconPixels {
+		t.Fatalf("the icon is %v, want %d pixels square", b, iconPixels)
+	}
+	return color.NRGBAModel.Convert(img.At(int(x*iconPixels/18), int(y*iconPixels/18))).(color.NRGBA).A
+}
+
+func TestTrayIcon(t *testing.T) {
 	running := focusing(0, false)
-	for s := time.Duration(0); s < 25*time.Minute; s += time.Second {
-		if src := check("running", running, now.Add(s)); !strings.Contains(src, "currentColor\"/></svg>") {
-			t.Fatalf("%v into the session the icon draws no wedge:\n%s", s, src)
+	half := now.Add(running.Focus[0].Length / 2)
+	for _, c := range []struct {
+		name string
+		g    glyph
+		// opaque and clear are points of the 18-point square the icon
+		// covers and leaves clear.
+		opaque, clear [][2]float64
+	}{
+		{"at rest", glyphOf(model.Data{}, now), [][2]float64{{9, 1.5}, {9, 6}, {9, 9}}, [][2]float64{{6, 9}, {0.5, 0.5}}},
+		{"paused", glyphOf(focusing(5*time.Minute, true), now), [][2]float64{{9, 16.5}, {6.75, 9}, {11.25, 9}}, [][2]float64{{9, 9}}},
+		{"just started", glyphOf(running, now), [][2]float64{{1.5, 9}, {9, 9}, {7, 7}, {11, 11}}, [][2]float64{{9, 3.25}}},
+		// Half the time left fills the right half of the disc.
+		{"half way", glyphOf(running, half), [][2]float64{{12, 9}, {9, 6}, {9, 12}}, [][2]float64{{6, 9}}},
+		// The last second still shows a sliver at the top.
+		{"last second", glyphOf(running, now.Add(running.Focus[0].Length-time.Second)), [][2]float64{{9.2, 5}}, [][2]float64{{12, 9}, {6, 9}}},
+	} {
+		ic := trayIcon{glyph: c.g, template: true}
+		for _, p := range c.opaque {
+			if a := alpha(t, ic, p[0], p[1]); a < 0xc0 {
+				t.Errorf("%s, the icon is %d opaque at %v, want covered", c.name, a, p)
+			}
+		}
+		for _, p := range c.clear {
+			if a := alpha(t, ic, p[0], p[1]); a > 0x40 {
+				t.Errorf("%s, the icon is %d opaque at %v, want clear", c.name, a, p)
+			}
 		}
 	}
-	if want := 2 + iconSteps; len(icons) != want {
-		t.Errorf("the tray draws %d icons, want %d", len(icons), want)
+	if g := glyphOf(running, now.Add(time.Second)); g.steps != iconSteps {
+		t.Errorf("a second in, the wedge is %d of %d steps, want them all", g.steps, iconSteps)
+	}
+
+	light := trayIcon{glyph: glyphOf(model.Data{}, now), light: true}
+	img, _ := png.Decode(bytes.NewReader(light.png()))
+	if c := color.NRGBAModel.Convert(img.At(iconPixels/2, iconPixels/2)).(color.NRGBA); c.R != 0xff || c.G != 0xff || c.B != 0xff {
+		t.Errorf("a light icon is drawn in %v, want white", c)
 	}
 }
 

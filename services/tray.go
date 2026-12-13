@@ -1,7 +1,11 @@
 package services
 
 import (
+	"bytes"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"math"
 	"time"
 
@@ -28,17 +32,34 @@ const iconSteps = 48
 // resumes and finishes focus and checks today's habits in, and focusKey
 // starts or finishes focus from any app. Elsewhere NewTray and
 // RegisterHotKey do nothing.
+//
+// The icon is a PNG rather than a drawn view: macOS tints a template
+// image for whatever is behind the menu bar, and NSGo's Linux tray view
+// leaves icons undrawn. Elsewhere it takes the color of the taskbar's or top bar's
+// text: GNOME's top bar is dark in its light style too, and its hosts
+// show a tray icon's pixels as they are.
 func startTray(cx *core.Scope, s *store.Store) {
+	desktop.RegisterHotKey(cx, focusKey, func() { toggleFocus(s) })
 	now := focusClock(cx, s)
 	tray := desktop.NewTray(cx, desktop.TrayOptions{
-		View: func(icx *core.Scope) core.Node { return trayIcon(icx, s, now) },
 		Menu: func() []desktop.MenuItem { return trayMenu(cx, s) },
 	})
 	if tray == nil {
 		return
 	}
-	var title, tooltip string
+	var (
+		// shown is the icon set last, nil before the first.
+		shown          *trayIcon
+		title, tooltip string
+	)
 	cx.Effect(func() {
+		platform := cx.Env().OS()
+		icon := trayIcon{glyph: glyphOf(s.Data(), now()), template: platform == core.OSMacOS}
+		icon.light = !icon.template && (cx.Dark() || platform == core.OSLinux)
+		if shown == nil || icon != *shown {
+			shown = &icon
+			tray.SetIcon(icon.png(), icon.template)
+		}
 		t, tip := trayText(locales.For(cx), s.Data(), now())
 		if t != title {
 			title = t
@@ -49,7 +70,6 @@ func startTray(cx *core.Scope, s *store.Store) {
 			tray.SetTooltip(tip)
 		}
 	})
-	desktop.RegisterHotKey(cx, focusKey, func() { toggleFocus(s) })
 }
 
 // focusClock returns the wall time, which moves on for what reads it as
@@ -150,71 +170,98 @@ func trayMenu(cx *core.Scope, s *store.Store) []desktop.MenuItem {
 		desktop.MenuItem{Label: msgs.QuitApp(), Role: desktop.MenuQuit})
 }
 
-// trayIcon draws the tray icon in the menu bar's or the taskbar's color:
-// a timer at rest, the wedge of the time left while a session runs, and
-// a pause sign while it waits.
-func trayIcon(cx *core.Scope, s *store.Store, now func() time.Time) core.Node {
-	var (
-		shown string
-		svg   *core.SVG
-	)
-	return core.View{Class: "items-center justify-center h-full", Children: []core.Node{
-		core.Icon{
-			SVGFunc: func() *core.SVG {
-				src := iconSVG(s.Data(), now())
-				if src != shown {
-					parsed, err := core.ParseSVG([]byte(src))
-					if err != nil {
-						panic(err)
-					}
-					shown, svg = src, parsed
-				}
-				return svg
-			},
-			StyleFunc: func() core.Style {
-				c := core.RGB(0x000000)
-				if cx.Dark() {
-					c = core.RGB(0xffffff)
-				}
-				return core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: c}
-			},
-		},
-	}}
+// iconPixels is how many pixels square the tray icon is: twice the 18
+// points macOS shows it at, which Windows and Linux scale down.
+const iconPixels = 36
+
+// glyph is what the tray icon shows of focus.
+type glyph struct {
+	active, paused bool
+	// steps are the iconSteps of a running session's time left, rounded up
+	// so its last moments still show one.
+	steps int
 }
 
-// iconSVG is the tray icon of d's focus at now, 16 points square: a ring
-// around a hand at rest, a pause sign while a session is paused, and a
-// wedge of the time left, in iconSteps steps, while it runs.
-func iconSVG(d model.Data, now time.Time) string {
-	const ring = `<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>`
-	inside := `<path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
-	if f, ok := d.ActiveFocus(); ok {
-		if f.Paused() {
-			inside = `<rect x="5.25" y="4.75" width="2" height="6.5" rx="0.5" fill="currentColor"/>` +
-				`<rect x="8.75" y="4.75" width="2" height="6.5" rx="0.5" fill="currentColor"/>`
-		} else {
-			inside = wedge(f.Remaining(now), f.Length)
+func glyphOf(d model.Data, now time.Time) glyph {
+	f, ok := d.ActiveFocus()
+	if !ok {
+		return glyph{}
+	}
+	if f.Paused() {
+		return glyph{active: true, paused: true}
+	}
+	return glyph{active: true, steps: int(math.Ceil(float64(f.Remaining(now)) / float64(f.Length) * iconSteps))}
+}
+
+// covers reports whether the glyph covers the point x, y of its 18-point
+// square: a ring around a timer's hands at rest, a pause sign, or a wedge
+// of the time left clockwise from the top.
+func (g glyph) covers(x, y float64) bool {
+	dx, dy := x-9, y-9
+	r := math.Hypot(dx, dy)
+	if r >= 6.5 && r <= 8 {
+		return true
+	}
+	switch {
+	case !g.active:
+		return nearSegment(x, y, 9, 9, 9, 4.75) || nearSegment(x, y, 9, 9, 11.75, 10.5)
+	case g.paused:
+		return y >= 5.25 && y <= 12.75 && (x >= 5.75 && x <= 7.75 || x >= 10.25 && x <= 12.25)
+	}
+	if r > 5 || g.steps <= 0 {
+		return false
+	}
+	// The angle clockwise from the top, from 0 to 1 of a turn.
+	turn := math.Atan2(dx, -dy) / (2 * math.Pi)
+	if turn < 0 {
+		turn++
+	}
+	return turn*iconSteps <= float64(g.steps)
+}
+
+// nearSegment reports whether x, y is within a hand's half width of the
+// segment from x0, y0 to x1, y1, so the hand has round ends.
+func nearSegment(x, y, x0, y0, x1, y1 float64) bool {
+	vx, vy := x1-x0, y1-y0
+	t := max(0, min(1, ((x-x0)*vx+(y-y0)*vy)/(vx*vx+vy*vy)))
+	return math.Hypot(x-x0-t*vx, y-y0-t*vy) <= 0.75
+}
+
+// trayIcon is the tray icon: a glyph, black for macOS to tint as a
+// template, or black or white for the bar behind it.
+type trayIcon struct {
+	glyph
+	template, light bool
+}
+
+// png draws the icon as a PNG, smoothing its edges by sampling each pixel
+// four by four.
+func (ic trayIcon) png() []byte {
+	const samples = 4
+	var c uint8
+	if ic.light {
+		c = 0xff
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, iconPixels, iconPixels))
+	scale := 18.0 / iconPixels
+	for py := range iconPixels {
+		for px := range iconPixels {
+			hits := 0
+			for sy := range samples {
+				for sx := range samples {
+					x := (float64(px) + (float64(sx)+0.5)/samples) * scale
+					y := (float64(py) + (float64(sy)+0.5)/samples) * scale
+					if ic.covers(x, y) {
+						hits++
+					}
+				}
+			}
+			img.SetNRGBA(px, py, color.NRGBA{c, c, c, uint8(hits * 255 / (samples * samples))})
 		}
 	}
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">` + ring + inside + `</svg>`
-}
-
-// wedge is the part of a disc of left in length, clockwise from the top,
-// rounded up to a step of iconSteps so the last moments still show one.
-func wedge(left, length time.Duration) string {
-	const r = 4.5
-	steps := int(math.Ceil(float64(left) / float64(length) * iconSteps))
-	switch {
-	case steps <= 0:
-		return ""
-	case steps >= iconSteps:
-		return fmt.Sprintf(`<circle cx="8" cy="8" r="%g" fill="currentColor"/>`, r)
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		panic(err)
 	}
-	a := 2 * math.Pi * float64(steps) / iconSteps
-	x, y := 8+r*math.Sin(a), 8-r*math.Cos(a)
-	large := 0
-	if steps*2 > iconSteps {
-		large = 1
-	}
-	return fmt.Sprintf(`<path d="M8 8V%g A%g %g 0 %d 1 %.3f %.3fZ" fill="currentColor"/>`, 8-r, r, r, large, x, y)
+	return b.Bytes()
 }

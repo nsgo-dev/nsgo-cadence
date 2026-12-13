@@ -2,6 +2,7 @@ package screens
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,8 +51,13 @@ func labels(items []nsgotest.MenuItem) []string {
 
 func TestTrayControlsFocus(t *testing.T) {
 	onDesktops(t, func(t *testing.T, app *nsgotest.App) {
-		if tr := app.Tray("index:0"); tr.Title != "" || tr.Tooltip != "Cadence" || !tr.HasView {
-			t.Errorf("the tray at rest shows %q beside a tooltip of %q, want nothing beside Cadence and a drawn icon", tr.Title, tr.Tooltip)
+		tr := app.Tray("index:0")
+		if tr.Title != "" || tr.Tooltip != "Cadence" || len(tr.Icon) == 0 {
+			t.Errorf("the tray at rest shows %q beside a tooltip of %q, want an icon with nothing beside it and Cadence", tr.Title, tr.Tooltip)
+		}
+		// macOS tints a template icon for the menu bar.
+		if mac := strings.HasSuffix(t.Name(), "/mac"); tr.Template != mac {
+			t.Errorf("the icon is a template: %v, want %v", tr.Template, mac)
 		}
 		if got, want := labels(trayMenu(app)), []string{"Start focus", "Nothing due today", "Open Cadence", "Quit Cadence"}; !slices.Equal(got, want) {
 			t.Errorf("the menu at rest lists %q, want %q", got, want)

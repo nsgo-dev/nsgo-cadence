@@ -36,41 +36,71 @@ var looks = []struct {
 	name   string
 	target string
 	look   look.Look
-	opts   []nsgotest.Option
+	// env is the device's environment, nil for the defaults.
+	env  *core.Environment
+	opts []nsgotest.Option
 }{
-	{"web", "web", web.Look{}, nil},
-	{"iphone", "ios", apple.Look{}, []nsgotest.Option{iPhone}},
-	{"mac", "macos", apple.Look{}, []nsgotest.Option{mac, nsgotest.Size(1280, 800)}},
-	{"watch", "watchos", apple.Look{}, []nsgotest.Option{watch, nsgotest.Size(187, 223)}},
-	{"android", "android", material.Look{}, []nsgotest.Option{androidPhone}},
-	{"android-tablet", "android", material.Look{}, []nsgotest.Option{androidTablet, nsgotest.Size(1280, 800)}},
-	{"windows", "windows", fluent.Look{}, []nsgotest.Option{windows, nsgotest.Size(1280, 800)}},
-	{"linux", "linux", adwaita.Look{}, []nsgotest.Option{linux, nsgotest.Size(1280, 800)}},
+	{"web", "web", web.Look{}, nil, nil},
+	{"iphone", "ios", apple.Look{}, &iPhoneEnv, nil},
+	{"mac", "macos", apple.Look{}, &macEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
+	{"watch", "watchos", apple.Look{}, &watchEnv, []nsgotest.Option{nsgotest.Size(187, 223)}},
+	{"android", "android", material.Look{}, &androidPhoneEnv, nil},
+	{"android-tablet", "android", material.Look{}, &androidTabletEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
+	{"windows", "windows", fluent.Look{}, &windowsEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
+	{"linux", "linux", adwaita.Look{}, &linuxEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
 }
 
 var (
-	iPhone = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone})
-	iPad   = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
-	mac    = nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop})
-	watch  = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomWatch})
+	iPhoneEnv        = core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone}
+	macEnv           = core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop}
+	watchEnv         = core.Environment{OS: core.OSIOS, Idiom: core.IdiomWatch}
+	androidPhoneEnv  = core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone}
+	androidTabletEnv = core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet}
+	windowsEnv       = core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop}
+	linuxEnv         = core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}
 
-	androidPhone  = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone})
-	androidTablet = nsgotest.Environment(core.Environment{OS: core.OSAndroid, Idiom: core.IdiomTablet})
-
-	windows = nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop})
-	linux   = nsgotest.Environment(core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop})
+	iPhone        = nsgotest.Environment(iPhoneEnv)
+	iPad          = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
+	mac           = nsgotest.Environment(macEnv)
+	watch         = nsgotest.Environment(watchEnv)
+	androidPhone  = nsgotest.Environment(androidPhoneEnv)
+	androidTablet = nsgotest.Environment(androidTabletEnv)
+	windows       = nsgotest.Environment(windowsEnv)
+	linux         = nsgotest.Environment(linuxEnv)
 )
 
-// eachLook runs test in each look, on a phone's window or, with wide, a
-// desktop's.
+// deviceOpts start the app as l's device, in its environment as change
+// changes it when change is not nil.
+func deviceOpts(l int, change func(core.Environment) core.Environment) []nsgotest.Option {
+	var opts []nsgotest.Option
+	if e := looks[l].env; e != nil || change != nil {
+		var env core.Environment
+		if e != nil {
+			env = *e
+		}
+		if change != nil {
+			env = change(env)
+		}
+		opts = append(opts, nsgotest.Environment(env))
+	}
+	return append(opts, looks[l].opts...)
+}
+
+// eachLook runs test in each look, on the devices looks lists.
 func eachLook(t *testing.T, test func(t *testing.T, app *nsgotest.App), opts ...nsgotest.Option) {
-	for _, l := range looks {
+	eachLookIn(t, nil, test, opts...)
+}
+
+// eachLookIn runs test as eachLook does, in each device's environment as
+// change changes it when change is not nil.
+func eachLookIn(t *testing.T, change func(core.Environment) core.Environment, test func(t *testing.T, app *nsgotest.App), opts ...nsgotest.Option) {
+	for i, l := range looks {
 		// A target is the device it runs on, so it tests only its own.
 		if target := nsgotest.Target(); target != "" && !strings.HasPrefix(target, l.target) {
 			continue
 		}
 		t.Run(l.name, func(t *testing.T) {
-			opts := append(append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts()}, l.opts...), opts...)
+			opts := append(append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts()}, deviceOpts(i, change)...), opts...)
 			test(t, nsgotest.Start(t, Root(l.look), opts...))
 		})
 	}

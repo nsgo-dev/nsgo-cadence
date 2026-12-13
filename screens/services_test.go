@@ -15,13 +15,13 @@ func onPhones(t *testing.T, test func(t *testing.T, app *nsgotest.App), opts ...
 	if nsgotest.Target() != "" {
 		t.Skip("a target is the device it runs on")
 	}
-	for _, l := range looks {
+	for i, l := range looks {
 		if l.name != "iphone" && l.name != "android" {
 			continue
 		}
 		t.Run(l.name, func(t *testing.T) {
 			opts := append([]nsgotest.Option{nsgotest.Locale("en"), nsgotest.WallTime(t0), nsgotest.PendingAlerts(),
-				nsgotest.Widgets(true), nsgotest.LiveActivities(true)}, append(l.opts, opts...)...)
+				nsgotest.Widgets(true), nsgotest.LiveActivities(true)}, append(deviceOpts(i, nil), opts...)...)
 			test(t, nsgotest.Start(t, Root(l.look), opts...))
 		})
 	}

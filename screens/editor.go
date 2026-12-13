@@ -8,6 +8,7 @@ import (
 	"github.com/oneo-dev/test-project-07/look"
 	"github.com/oneo-dev/test-project-07/model"
 	"github.com/oneo-dev/test-project-07/resources/locales"
+	"github.com/oneo-dev/test-project-07/services"
 	"github.com/oneo-dev/test-project-07/store"
 )
 
@@ -89,7 +90,13 @@ func editor(cx *core.Scope) core.Node {
 				}
 				return locales.TimesADay(cx, target.Get())
 			}},
-		look.Toggle{TestID: "habit-remind", Title: func() string { return locales.Reminder(cx) }, On: remind.Get, OnChange: remind.Set},
+		look.Toggle{TestID: "habit-remind", Title: func() string { return locales.Reminder(cx) }, On: remind.Get,
+			OnChange: func(on bool) {
+				remind.Set(on)
+				if on {
+					services.AskForReminders(cx)
+				}
+			}},
 		core.Show{When: remind.Get, Then: func(cx *core.Scope) core.Node {
 			return look.TimeField{TestID: "habit-time", Label: func() string { return locales.ReminderTime(cx) },
 				Value:    func() (int, int) { t := at.Get(); return t.Hour, t.Minute },

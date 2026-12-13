@@ -17,6 +17,7 @@ import (
 	"github.com/oneo-dev/test-project-07/look/harmony"
 	"github.com/oneo-dev/test-project-07/look/material"
 	"github.com/oneo-dev/test-project-07/look/web"
+	"github.com/oneo-dev/test-project-07/look/weui"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.
@@ -32,8 +33,10 @@ var t0 = time.Date(2026, time.December, 8, 8, 0, 0, 0, time.UTC)
 // Material look on an Android phone, with the system's navigation bar,
 // and on a tablet, with a navigation rail; the Fluent look on Windows,
 // with its navigation pane open; the Adwaita look on Linux, with its
-// split view; and the HarmonyOS look on a HarmonyOS phone, which reports
-// itself as Android, with the system's tab bar.
+// split view; the HarmonyOS look on a HarmonyOS phone, which reports
+// itself as Android, with the system's tab bar; and the WeUI look in the
+// WeChat mini program on a phone, which reports the phone's OS as
+// simulated, with WeUI's tab bar.
 var looks = []struct {
 	name   string
 	target string
@@ -51,6 +54,7 @@ var looks = []struct {
 	{"windows", "windows", fluent.Look{}, &windowsEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
 	{"linux", "linux", adwaita.Look{}, &linuxEnv, []nsgotest.Option{nsgotest.Size(1280, 800)}},
 	{"harmonyos", "harmonyos", harmony.Look{}, &harmonyEnv, nil},
+	{"miniprogram", "miniprogram_wechat", weui.Look{}, &miniProgramEnv, nil},
 }
 
 var (
@@ -62,6 +66,7 @@ var (
 	windowsEnv       = core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop}
 	linuxEnv         = core.Environment{OS: core.OSLinux, Idiom: core.IdiomDesktop}
 	harmonyEnv       = core.Environment{OS: core.OSAndroid, Idiom: core.IdiomPhone}
+	miniProgramEnv   = core.Environment{OS: core.OSIOS, Idiom: core.IdiomPhone, Simulated: true}
 
 	iPhone        = nsgotest.Environment(iPhoneEnv)
 	iPad          = nsgotest.Environment(core.Environment{OS: core.OSIOS, Idiom: core.IdiomTablet})
@@ -72,6 +77,7 @@ var (
 	windows       = nsgotest.Environment(windowsEnv)
 	linux         = nsgotest.Environment(linuxEnv)
 	harmonyPhone  = nsgotest.Environment(harmonyEnv)
+	miniProgram   = nsgotest.Environment(miniProgramEnv)
 )
 
 // deviceOpts start the app as l's device, in its environment as change
@@ -704,6 +710,43 @@ func TestHarmonyFollowsAppearance(t *testing.T) {
 			t.Errorf("with the dark appearance %v, the page is dark %v", dark, got)
 		}
 		if got := core.Color(app.FindMounted("id:tab-bar").NativeProps["background"].(float64)).Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the tab bar is dark %v", dark, got)
+		}
+	}
+}
+
+// TestWeUIShell shows WeUI's tab bar along the bottom and keeps each
+// section's state as the user moves between them.
+func TestWeUIShell(t *testing.T) {
+	if target := nsgotest.Target(); target != "" {
+		t.Skip("a target is the device it runs on, and none runs mini programs")
+	}
+	app := nsgotest.Start(t, Root(weui.Look{}), nsgotest.Locale("en"), miniProgram)
+	if y := origin(app.Find("id:tab-focus")).Y; y < 600 {
+		t.Fatalf("the tab bar is at %v, want it along the bottom", y)
+	}
+	show(app, "focus")
+	app.Press("id:focus-length-15")
+	show(app, "today")
+	app.Find("id:new-habit")
+	show(app, "focus")
+	app.Find("id:focus >> text:15:00")
+}
+
+// TestWeUIFollowsAppearance draws the WeUI look, its page and its tab
+// bar, in the system's light or dark appearance.
+func TestWeUIFollowsAppearance(t *testing.T) {
+	if target := nsgotest.Target(); target != "" {
+		t.Skip("a target is the device it runs on, and none runs mini programs")
+	}
+	for _, dark := range []bool{false, true} {
+		env := miniProgramEnv
+		env.Dark = dark
+		app := nsgotest.Start(t, Root(weui.Look{}), nsgotest.Locale("en"), nsgotest.Environment(env))
+		if got := app.Find("id:today").Parent.Parent.Style.Background.Dark(); got != dark {
+			t.Errorf("with the dark appearance %v, the page is dark %v", dark, got)
+		}
+		if got := app.Find("role:tablist").Style.Background.Dark(); got != dark {
 			t.Errorf("with the dark appearance %v, the tab bar is dark %v", dark, got)
 		}
 	}

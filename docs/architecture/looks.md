@@ -34,6 +34,7 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 - Windows draws Mica only behind a window started with it, so the Fluent look asks for it there and leaves its background clear while the window shows the material.
 - libadwaita windows have no system title bar, so the Adwaita look opens without one. Each pane draws its own header bar, and NSGo places GNOME's window buttons as the desktop's layout puts them.
 - The Adwaita look takes upstream libadwaita's colors and GNOME's default blue accent. Distributions restyle libadwaita, as Ubuntu does with Yaru, and NSGo does not report the user's accent color on Linux, so neither shows yet.
+- NSGo's HarmonyOS host draws the tab bar but no other native control and reaches no HarmonyOS Symbols, so the HarmonyOS look draws its switch on `base` and takes NSGo's Lucide symbols, whose rounded strokes come closest. HarmonyOS reports itself as Android, so the screens' tests run the HarmonyOS look in Android's environment.
 - Take motion from the design language as well, such as springs on Apple platforms and Material's expressive motion on Android.
 - A look embeds `plain.Look` and overrides each component as it draws it. Replace a placeholder only with the design language's own form; never style the placeholder, which every unfinished look shares.
 - On a device, `nsgo test -target` runs the screens' tests only in the looks that target ships.

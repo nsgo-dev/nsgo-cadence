@@ -1,11 +1,7 @@
 package services
 
 import (
-	"bytes"
 	"fmt"
-	"image"
-	"image/color"
-	"image/png"
 	"math"
 	"time"
 
@@ -32,34 +28,20 @@ const iconSteps = 48
 // resumes and finishes focus and checks today's habits in, and focusKey
 // starts or finishes focus from any app. Elsewhere NewTray and
 // RegisterHotKey do nothing.
-//
-// The icon is a PNG rather than a drawn view: macOS tints a template
-// image for whatever is behind the menu bar, and NSGo's Linux tray view
-// leaves icons undrawn. Elsewhere it takes the color of the taskbar's or top bar's
-// text: GNOME's top bar is dark in its light style too, and its hosts
-// show a tray icon's pixels as they are.
 func startTray(cx *core.Scope, s *store.Store) {
 	desktop.RegisterHotKey(cx, focusKey, func() { toggleFocus(s) })
 	now := focusClock(cx, s)
 	tray := desktop.NewTray(cx, desktop.TrayOptions{
+		View: func(icx *core.Scope) core.Node {
+			return trayIcon(icx, func() glyph { return glyphOf(s.Data(), now()) })
+		},
 		Menu: func() []desktop.MenuItem { return trayMenu(cx, s) },
 	})
 	if tray == nil {
 		return
 	}
-	var (
-		// shown is the icon set last, nil before the first.
-		shown          *trayIcon
-		title, tooltip string
-	)
+	var title, tooltip string
 	cx.Effect(func() {
-		platform := cx.Env().OS()
-		icon := trayIcon{glyph: glyphOf(s.Data(), now()), template: platform == core.OSMacOS}
-		icon.light = !icon.template && (cx.Dark() || platform == core.OSLinux)
-		if shown == nil || icon != *shown {
-			shown = &icon
-			tray.SetIcon(icon.png(), icon.template)
-		}
 		t, tip := trayText(locales.For(cx), s.Data(), now())
 		if t != title {
 			title = t
@@ -170,10 +152,6 @@ func trayMenu(cx *core.Scope, s *store.Store) []desktop.MenuItem {
 		desktop.MenuItem{Label: msgs.QuitApp(), Role: desktop.MenuQuit})
 }
 
-// iconPixels is how many pixels square the tray icon is: twice the 18
-// points macOS shows it at, which Windows and Linux scale down.
-const iconPixels = 36
-
 // glyph is what the tray icon shows of focus.
 type glyph struct {
 	active, paused bool
@@ -193,75 +171,58 @@ func glyphOf(d model.Data, now time.Time) glyph {
 	return glyph{active: true, steps: int(math.Ceil(float64(f.Remaining(now)) / float64(f.Length) * iconSteps))}
 }
 
-// covers reports whether the glyph covers the point x, y of its 18-point
-// square: a ring around a timer's hands at rest, a pause sign, or a wedge
-// of the time left clockwise from the top.
-func (g glyph) covers(x, y float64) bool {
-	dx, dy := x-9, y-9
-	r := math.Hypot(dx, dy)
-	if r >= 6.5 && r <= 8 {
-		return true
-	}
+// svg draws the glyph in an 18-point square: a ring around a timer's
+// hands at rest, a pause sign, or a wedge of the time left clockwise from
+// the top.
+func (g glyph) svg() string {
+	inside := `<path d="M9 4.75V9l2.75 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
 	switch {
-	case !g.active:
-		return nearSegment(x, y, 9, 9, 9, 4.75) || nearSegment(x, y, 9, 9, 11.75, 10.5)
 	case g.paused:
-		return y >= 5.25 && y <= 12.75 && (x >= 5.75 && x <= 7.75 || x >= 10.25 && x <= 12.25)
-	}
-	if r > 5 || g.steps <= 0 {
-		return false
-	}
-	// The angle clockwise from the top, from 0 to 1 of a turn.
-	turn := math.Atan2(dx, -dy) / (2 * math.Pi)
-	if turn < 0 {
-		turn++
-	}
-	return turn*iconSteps <= float64(g.steps)
-}
-
-// nearSegment reports whether x, y is within a hand's half width of the
-// segment from x0, y0 to x1, y1, so the hand has round ends.
-func nearSegment(x, y, x0, y0, x1, y1 float64) bool {
-	vx, vy := x1-x0, y1-y0
-	t := max(0, min(1, ((x-x0)*vx+(y-y0)*vy)/(vx*vx+vy*vy)))
-	return math.Hypot(x-x0-t*vx, y-y0-t*vy) <= 0.75
-}
-
-// trayIcon is the tray icon: a glyph, black for macOS to tint as a
-// template, or black or white for the bar behind it.
-type trayIcon struct {
-	glyph
-	template, light bool
-}
-
-// png draws the icon as a PNG, smoothing its edges by sampling each pixel
-// four by four.
-func (ic trayIcon) png() []byte {
-	const samples = 4
-	var c uint8
-	if ic.light {
-		c = 0xff
-	}
-	img := image.NewNRGBA(image.Rect(0, 0, iconPixels, iconPixels))
-	scale := 18.0 / iconPixels
-	for py := range iconPixels {
-		for px := range iconPixels {
-			hits := 0
-			for sy := range samples {
-				for sx := range samples {
-					x := (float64(px) + (float64(sx)+0.5)/samples) * scale
-					y := (float64(py) + (float64(sy)+0.5)/samples) * scale
-					if ic.covers(x, y) {
-						hits++
-					}
-				}
-			}
-			img.SetNRGBA(px, py, color.NRGBA{c, c, c, uint8(hits * 255 / (samples * samples))})
+		inside = `<rect x="5.75" y="5.25" width="2" height="7.5" rx="0.5" fill="currentColor"/>` +
+			`<rect x="10.25" y="5.25" width="2" height="7.5" rx="0.5" fill="currentColor"/>`
+	case g.active && g.steps >= iconSteps:
+		inside = `<circle cx="9" cy="9" r="5" fill="currentColor"/>`
+	case g.active && g.steps > 0:
+		a := 2 * math.Pi * float64(g.steps) / iconSteps
+		large := 0
+		if g.steps*2 > iconSteps {
+			large = 1
 		}
+		inside = fmt.Sprintf(`<path d="M9 9V4A5 5 0 %d 1 %.3f %.3fZ" fill="currentColor"/>`, large, 9+5*math.Sin(a), 9-5*math.Cos(a))
+	case g.active:
+		inside = ""
 	}
-	var b bytes.Buffer
-	if err := png.Encode(&b, img); err != nil {
-		panic(err)
-	}
-	return b.Bytes()
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">` +
+		`<circle cx="9" cy="9" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/>` + inside + `</svg>`
+}
+
+// trayIcon draws the glyph of focus in the color of the text of the bar
+// the icon sits in: the menu bar, the taskbar or the top bar, whose
+// appearance a tray view's scope reports.
+func trayIcon(cx *core.Scope, glyphNow func() glyph) core.Node {
+	var (
+		shown glyph
+		svg   *core.SVG
+	)
+	return core.View{Class: "items-center justify-center h-full", Children: []core.Node{
+		core.Icon{
+			SVGFunc: func() *core.SVG {
+				if g := glyphNow(); svg == nil || g != shown {
+					parsed, err := core.ParseSVG([]byte(g.svg()))
+					if err != nil {
+						panic(err)
+					}
+					shown, svg = g, parsed
+				}
+				return svg
+			},
+			StyleFunc: func() core.Style {
+				c := core.RGB(0x000000)
+				if cx.Dark() {
+					c = core.RGB(0xffffff)
+				}
+				return core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: c}
+			},
+		},
+	}}
 }

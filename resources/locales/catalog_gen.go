@@ -28,11 +28,19 @@ func init() {
 type Messages struct {
 	lang, hc string
 	mark     bool
+	overlay  *i18n.Overlay
 }
 
 // In returns the messages in the catalog's language that suits locale
 // best, as zh-Hant suits zh-TW, else in the source language.
 func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
+
+// In returns the messages in the catalog's language that suits locale
+// best, keeping msgs's surface overrides and hour cycle.
+func (msgs Messages) In(locale string) Messages {
+	msgs.lang = Catalog.MatchOverlay(msgs.overlay, locale)
+	return msgs
+}
 
 // For returns the messages in the language the app shows under cx
 // (i18n.Language), their times as the user reads them; a binding that
@@ -40,9 +48,12 @@ func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
 //
 //go:noinline
 func For(cx *core.Scope) Messages {
-	msgs := In(i18n.Language(cx))
-	msgs.hc = cx.Env().LocaleSettings().HourCycle
-	return msgs
+	overlay := Catalog.Overlay(cx)
+	return Messages{
+		lang:    Catalog.MatchFor(cx, i18n.Language(cx)),
+		hc:      cx.Env().LocaleSettings().HourCycle,
+		overlay: overlay,
+	}
 }
 
 // Parameters names the parameters of each message that has some, by
@@ -233,12 +244,28 @@ func (msgs Messages) text(i int) string {
 	}
 	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if st != nil {
-			if t := (*st)[lang]; t != nil && t[i] != "" {
-				return t[i]
+		if lang != "" {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(lang, keyOfText[i]); ok {
+					return s
+				}
 			}
-		}
-		if lang == "" {
+			if st != nil {
+				if t := (*st)[lang]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(Source, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[Source]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
 			return textsEn.At(i)
 		}
 		if t := texts(lang); t != nil {
@@ -254,7 +281,25 @@ func (msgs Messages) text(i int) string {
 //
 //go:noinline
 func textFor(cx *core.Scope, i int) string {
-	return In(i18n.Language(cx)).text(i)
+	overlay := Catalog.Overlay(cx)
+	return Messages{lang: Catalog.MatchFor(cx, i18n.Language(cx)), overlay: overlay}.text(i)
+}
+
+// Register the catalog's message schema for runtime partial merges.
+func init() {
+	Catalog.Define(keyOfText[:],
+		i18n.MessageSpec{Key: "doneToday", Params: []i18n.Param{{Name: "done", Kind: i18n.ParamInt}, {Name: "target", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "doneThisWeek", Params: []i18n.Param{{Name: "done", Kind: i18n.ParamInt}, {Name: "target", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "edit", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "timesADay", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "timesAWeek", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "deleteHabitTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "minutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "timeLeft", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "streakDays", Params: []i18n.Param{{Name: "current", Kind: i18n.ParamInt}, {Name: "longest", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "streakWeeks", Params: []i18n.Param{{Name: "current", Kind: i18n.ParamInt}, {Name: "longest", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "checkInsOn", Params: []i18n.Param{{Name: "date", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+	)
 }
 
 // Supply adds the messages t has in lang to the catalog, over its own.
@@ -419,9 +464,27 @@ func (msgs Messages) DoneToday(done int, target int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DoneToday; f != nil {
-				return f(done, target)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "doneToday", done, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DoneToday; f != nil {
+					return f(done, target)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "doneToday", done, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DoneToday; f != nil {
+					return f(done, target)
+				}
 			}
 		}
 		switch lang {
@@ -446,9 +509,27 @@ func (msgs Messages) DoneThisWeek(done int, target int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DoneThisWeek; f != nil {
-				return f(done, target)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "doneThisWeek", done, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DoneThisWeek; f != nil {
+					return f(done, target)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "doneThisWeek", done, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DoneThisWeek; f != nil {
+					return f(done, target)
+				}
 			}
 		}
 		switch lang {
@@ -473,9 +554,27 @@ func (msgs Messages) Edit(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].Edit; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "edit", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Edit; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "edit", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Edit; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -547,9 +646,27 @@ func (msgs Messages) TimesADay(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TimesADay; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "timesADay", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TimesADay; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "timesADay", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TimesADay; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -581,9 +698,27 @@ func (msgs Messages) TimesAWeek(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TimesAWeek; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "timesAWeek", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TimesAWeek; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "timesAWeek", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TimesAWeek; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -650,9 +785,27 @@ func (msgs Messages) DeleteHabitTitle(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DeleteHabitTitle; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "deleteHabitTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DeleteHabitTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "deleteHabitTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DeleteHabitTitle; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -714,9 +867,27 @@ func (msgs Messages) Minutes(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].Minutes; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "minutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Minutes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "minutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Minutes; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -804,9 +975,27 @@ func (msgs Messages) TimeLeft(time_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TimeLeft; f != nil {
-				return f(time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "timeLeft", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TimeLeft; f != nil {
+					return f(time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "timeLeft", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TimeLeft; f != nil {
+					return f(time_)
+				}
 			}
 		}
 		switch lang {
@@ -852,9 +1041,27 @@ func (msgs Messages) StreakDays(current int, longest int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].StreakDays; f != nil {
-				return f(current, longest)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "streakDays", current, longest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StreakDays; f != nil {
+					return f(current, longest)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "streakDays", current, longest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StreakDays; f != nil {
+					return f(current, longest)
+				}
 			}
 		}
 		switch lang {
@@ -897,9 +1104,27 @@ func (msgs Messages) StreakWeeks(current int, longest int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].StreakWeeks; f != nil {
-				return f(current, longest)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "streakWeeks", current, longest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StreakWeeks; f != nil {
+					return f(current, longest)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "streakWeeks", current, longest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StreakWeeks; f != nil {
+					return f(current, longest)
+				}
 			}
 		}
 		switch lang {
@@ -949,9 +1174,27 @@ func (msgs Messages) CheckInsOn(date string, count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CheckInsOn; f != nil {
-				return f(date, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "checkInsOn", date, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CheckInsOn; f != nil {
+					return f(date, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "checkInsOn", date, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CheckInsOn; f != nil {
+					return f(date, count)
+				}
 			}
 		}
 		switch lang {

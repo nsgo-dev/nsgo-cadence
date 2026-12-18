@@ -5,7 +5,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // Countdown is the Clock app's timer: the time left in large, light,

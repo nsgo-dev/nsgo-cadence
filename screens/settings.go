@@ -3,9 +3,9 @@ package screens
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/resources/locales"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // systemLanguage is the language choice of the system's language.

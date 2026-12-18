@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/web"
+	"github.com/nsgo-dev/nsgo-cadence/look/web"
 )
 
 // screenshots saves each screen in lang, the dark appearance or the light

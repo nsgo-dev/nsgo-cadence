@@ -10,7 +10,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/model"
+	"github.com/nsgo-dev/nsgo-cadence/model"
 )
 
 // t0 is 22:00 on a Tuesday.

@@ -7,9 +7,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/widget"
 
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/resources/locales"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // focusKind is the Live Activity of the focus session under way.

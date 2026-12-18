@@ -7,7 +7,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // labelled is a control in a form's row: beside its label, at the row's

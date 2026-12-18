@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/material"
+	"github.com/nsgo-dev/nsgo-cadence/look/material"
 )
 
 // materialScreenshots saves each screen in the Material look, in lang and

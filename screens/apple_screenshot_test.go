@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/apple"
+	"github.com/nsgo-dev/nsgo-cadence/look/apple"
 )
 
 // appleApp starts the app in the Apple look on stored, in lang and the

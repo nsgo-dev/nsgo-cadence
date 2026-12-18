@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // labelled is shadcn/ui's form item: a label above its control.

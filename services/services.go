@@ -6,7 +6,7 @@ package services
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // Start runs the services for the life of cx, following s: the habits'

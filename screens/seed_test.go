@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oneo-dev/test-project-07/model"
+	"github.com/nsgo-dev/nsgo-cadence/model"
 )
 
 // seed is months of a user's habits, check-ins and focus sessions up to

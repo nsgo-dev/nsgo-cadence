@@ -1,4 +1,4 @@
-module github.com/oneo-dev/test-project-07
+module github.com/nsgo-dev/nsgo-cadence
 
 go 1.27.5
 

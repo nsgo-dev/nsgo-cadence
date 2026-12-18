@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/adwaita"
+	"github.com/nsgo-dev/nsgo-cadence/look/adwaita"
 )
 
 // adwaitaScreenshots saves each screen in the Adwaita look, in lang and

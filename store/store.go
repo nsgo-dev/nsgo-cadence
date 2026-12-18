@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
 
-	"github.com/oneo-dev/test-project-07/model"
+	"github.com/nsgo-dev/nsgo-cadence/model"
 )
 
 // key is the storage entry that holds all of the model.

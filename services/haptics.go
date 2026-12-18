@@ -3,8 +3,8 @@ package services
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // startHaptics plays a haptic as the user checks a habit in or undoes it,

@@ -3,7 +3,7 @@ package weui
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // progress is WeUI's progress bar: a 3-point line of tint over a track.

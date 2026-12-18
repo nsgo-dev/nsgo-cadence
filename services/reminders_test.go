@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
 )
 
 // now is 08:00 on Tuesday 8 December 2026; weeks start on Monday.

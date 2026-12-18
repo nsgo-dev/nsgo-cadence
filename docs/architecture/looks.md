@@ -33,7 +33,7 @@ Go's `linux` constraint also matches Android, so `adwaita` excludes it. HarmonyO
 - A look that needs its window opened a certain way gives `nsgo.Run` its options through `look/selected`'s `Options`.
 - Windows draws Mica only behind a window started with it, so the Fluent look asks for it there and leaves its background clear while the window shows the material.
 - libadwaita windows have no system title bar, so the Adwaita look opens without one. Each pane draws its own header bar, and NSGo places GNOME's window buttons as the desktop's layout puts them.
-- The Adwaita look takes upstream libadwaita's colors and GNOME's default blue accent. Distributions restyle libadwaita, as Ubuntu does with Yaru, and NSGo does not report the user's accent color on Linux, so neither shows yet.
+- The Adwaita look takes upstream libadwaita's colors and GNOME's default blue accent. It does not yet follow a distribution's restyling, as Ubuntu's Yaru, or the user's accent, which NSGo reports in `Env.AccentColor()`.
 - NSGo's HarmonyOS host draws the tab bar but no other native control and reaches no HarmonyOS Symbols, so the HarmonyOS look draws its switch on `base` and takes NSGo's Lucide symbols, whose rounded strokes come closest.
 - HarmonyOS reports itself as Android, so the screens' tests run the HarmonyOS look in Android's environment.
 - A mini program's host draws only WeChat's navigation bar, so the WeUI look draws WeUI's tab bar, switch, action sheet and half-screen dialog on `base`, as WeUI itself draws them in CSS.

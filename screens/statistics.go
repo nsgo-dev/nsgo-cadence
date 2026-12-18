@@ -6,10 +6,10 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
 
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/resources/locales"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // The spans the statistics cover: weeks of the heat map, and days of the

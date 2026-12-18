@@ -5,8 +5,8 @@ package selected
 import (
 	"github.com/nsgo-dev/nsgo"
 
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/look/material"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/look/material"
 )
 
 // Look is the look this build links.

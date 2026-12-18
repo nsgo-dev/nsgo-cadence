@@ -5,7 +5,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // carded is content on a card of its own, padded all round, or in its

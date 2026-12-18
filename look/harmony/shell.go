@@ -4,7 +4,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/mobile"
 
-	"github.com/oneo-dev/test-project-07/look"
+	"github.com/nsgo-dev/nsgo-cadence/look"
 )
 
 // Shell is HarmonyOS's bottom tab bar, ArkUI's own, under the sections.

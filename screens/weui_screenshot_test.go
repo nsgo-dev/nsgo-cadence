@@ -7,7 +7,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/weui"
+	"github.com/nsgo-dev/nsgo-cadence/look/weui"
 )
 
 // weuiScreenshots saves each screen in the WeUI look on a phone, in lang

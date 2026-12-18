@@ -8,9 +8,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/widget"
 
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/resources/locales"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // progressKind is the widget of today's progress, as nsgo.yaml lists it.

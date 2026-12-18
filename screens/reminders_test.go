@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/model"
+	"github.com/nsgo-dev/nsgo-cadence/model"
 )
 
 // skipOnTarget skips a test of the reminders a device's own notification

@@ -10,14 +10,14 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/look/adwaita"
-	"github.com/oneo-dev/test-project-07/look/apple"
-	"github.com/oneo-dev/test-project-07/look/fluent"
-	"github.com/oneo-dev/test-project-07/look/harmony"
-	"github.com/oneo-dev/test-project-07/look/material"
-	"github.com/oneo-dev/test-project-07/look/web"
-	"github.com/oneo-dev/test-project-07/look/weui"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/look/adwaita"
+	"github.com/nsgo-dev/nsgo-cadence/look/apple"
+	"github.com/nsgo-dev/nsgo-cadence/look/fluent"
+	"github.com/nsgo-dev/nsgo-cadence/look/harmony"
+	"github.com/nsgo-dev/nsgo-cadence/look/material"
+	"github.com/nsgo-dev/nsgo-cadence/look/web"
+	"github.com/nsgo-dev/nsgo-cadence/look/weui"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.

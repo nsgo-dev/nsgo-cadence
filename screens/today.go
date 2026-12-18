@@ -3,10 +3,10 @@ package screens
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/model"
-	"github.com/oneo-dev/test-project-07/resources/locales"
-	"github.com/oneo-dev/test-project-07/store"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/model"
+	"github.com/nsgo-dev/nsgo-cadence/resources/locales"
+	"github.com/nsgo-dev/nsgo-cadence/store"
 )
 
 // today lists the habits due today, to check them in.

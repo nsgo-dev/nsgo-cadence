@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-dev/test-project-07/look/harmony"
+	"github.com/nsgo-dev/nsgo-cadence/look/harmony"
 )
 
 // harmonyScreenshots saves each screen in the HarmonyOS look, in lang and

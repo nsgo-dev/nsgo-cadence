@@ -6,8 +6,8 @@ import (
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-dev/test-project-07/look/selected"
-	"github.com/oneo-dev/test-project-07/screens"
+	"github.com/nsgo-dev/nsgo-cadence/look/selected"
+	"github.com/nsgo-dev/nsgo-cadence/screens"
 )
 
 func main() { nsgo.Run(app, selected.Options...) }

@@ -3,8 +3,8 @@
 package selected
 
 import (
-	"github.com/oneo-dev/test-project-07/look"
-	"github.com/oneo-dev/test-project-07/look/adwaita"
+	"github.com/nsgo-dev/nsgo-cadence/look"
+	"github.com/nsgo-dev/nsgo-cadence/look/adwaita"
 )
 
 // Look is the look this build links.

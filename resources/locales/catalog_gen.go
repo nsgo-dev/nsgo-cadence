@@ -202,21 +202,109 @@ var keyOfText = [numTexts]string{
 	"simplifiedChinese",
 }
 
-// textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("CadenceSectionsTodayFocusStatisticsSettingsNew habitEdit habitNo habits yetNothing due todayNameIconColorRepeatEvery dayEvery weekTargetReminderTimeSaveCancelDelete habitIts check-ins are deleted with it.DeleteToday's progressHow many of today's habits you have checked in.LengthHabitNo habitStartPauseResumeFinishPausedStart focusFinish focusOpen CadenceQuit CadenceStreaksCheck-insCompletion, last 30 daysFocus, last 7 daysNo statistics yetRemindersLanguageSystemEnglish简体中文",
-	[]uint16{
-		7, 8, 5, 5, 10, 8, 9, 10, 13, 17, 4, 4, 5, 6, 9, 10,
-		6, 8, 4, 4, 6, 12, 34, 6, 16, 47, 6, 5, 8, 5, 5, 6,
-		6, 6, 11, 12, 12, 12, 7, 9, 24, 18, 17, 9, 8, 6, 7, 12,
-	})
+// textsEn are the messages without arguments in en, one a line.
+var textsEn = i18n.NewTextLines(`
+Cadence
+Sections
+Today
+Focus
+Statistics
+Settings
+New habit
+Edit habit
+No habits yet
+Nothing due today
+Name
+Icon
+Color
+Repeat
+Every day
+Every week
+Target
+Reminder
+Time
+Save
+Cancel
+Delete habit
+Its check-ins are deleted with it.
+Delete
+Today's progress
+How many of today's habits you have checked in.
+Length
+Habit
+No habit
+Start
+Pause
+Resume
+Finish
+Paused
+Start focus
+Finish focus
+Open Cadence
+Quit Cadence
+Streaks
+Check-ins
+Completion, last 30 days
+Focus, last 7 days
+No statistics yet
+Reminders
+Language
+System
+English
+简体中文
+`)
 
-// textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("Cadence栏目今天专注统计设置新建习惯编辑习惯还没有习惯今天没有待打卡的习惯名称图标颜色重复每天每周目标提醒时间保存取消删除习惯它的打卡记录也会一起删除。删除今日进度今天的习惯已打卡几项。时长习惯不关联习惯开始暂停继续结束已暂停开始专注结束专注打开 Cadence退出 Cadence连续打卡打卡近 30 天完成率近 7 天专注时长还没有统计数据提醒语言跟随系统English简体中文",
-	[]uint16{
-		7, 6, 6, 6, 6, 6, 12, 12, 15, 30, 6, 6, 6, 6, 6, 6,
-		6, 6, 6, 6, 6, 12, 39, 6, 12, 33, 6, 6, 15, 6, 6, 6,
-		6, 9, 12, 12, 14, 14, 12, 6, 19, 21, 21, 6, 6, 12, 7, 12,
-	})
+// textsZhHans are the messages without arguments in zh-Hans, one a line.
+var textsZhHans = i18n.NewTextLines(`
+Cadence
+栏目
+今天
+专注
+统计
+设置
+新建习惯
+编辑习惯
+还没有习惯
+今天没有待打卡的习惯
+名称
+图标
+颜色
+重复
+每天
+每周
+目标
+提醒
+时间
+保存
+取消
+删除习惯
+它的打卡记录也会一起删除。
+删除
+今日进度
+今天的习惯已打卡几项。
+时长
+习惯
+不关联习惯
+开始
+暂停
+继续
+结束
+已暂停
+开始专注
+结束专注
+打开 Cadence
+退出 Cadence
+连续打卡
+打卡
+近 30 天完成率
+近 7 天专注时长
+还没有统计数据
+提醒
+语言
+跟随系统
+English
+简体中文
+`)
 
 // texts returns the messages without arguments in lang, nil for a
 // language the catalog lacks.

@@ -751,3 +751,77 @@ func TestWeUIFollowsAppearance(t *testing.T) {
 		}
 	}
 }
+
+// scrollOf is the scroll view the view selector names is in.
+func scrollOf(t *testing.T, app *nsgotest.App, selector string) *nsgotest.View {
+	t.Helper()
+	for v := app.FindMounted(selector); v != nil; v = v.Parent {
+		if v.Kind == nsgotest.KindScroll {
+			return v
+		}
+	}
+	t.Fatalf("%s is in no scroll view", selector)
+	return nil
+}
+
+// TestSectionsKeepTheirOwnScroll scrolls Statistics and switches to
+// Settings, which opens at its top.
+func TestSectionsKeepTheirOwnScroll(t *testing.T) {
+	eachLook(t, func(t *testing.T, app *nsgotest.App) {
+		if strings.HasSuffix(t.Name(), "/watch") {
+			t.Skip("a watch's sections share one scroll view")
+		}
+		show(app, "statistics")
+		app.ScrollIntoView("id:focus-time")
+		if y := scrollOf(t, app, "id:focus-time").Offset.Y; y <= 0 {
+			t.Fatalf("Statistics is scrolled to %v, want down", y)
+		}
+		show(app, "settings")
+		if y := scrollOf(t, app, "id:language").Offset.Y; y != 0 {
+			t.Errorf("Settings opens scrolled to %v, want its top", y)
+		}
+	}, nsgotest.Storage(seed(t, "en")))
+}
+
+// TestEditorOpensAtItsTop scrolls the editor of one habit and opens
+// another's, once the first is gone and while it still goes: each opens
+// at its top with its own name.
+func TestEditorOpensAtItsTop(t *testing.T) {
+	for _, settle := range []time.Duration{time.Second, 0} {
+		t.Run(settle.String(), func(t *testing.T) {
+			eachLook(t, func(t *testing.T, app *nsgotest.App) {
+				// The form is taller than the window, which keeps its width.
+				window := app.Find("id:today")
+				for window.Parent != nil {
+					window = window.Parent
+				}
+				app.Resize(window.Frame.Size.Width, min(window.Frame.Size.Height, 420))
+				open := func(button, name string) {
+					app.Press("id:" + button)
+					app.Advance(time.Second)
+					if y := scrollOf(t, app, "id:habit-name").Offset.Y; y != 0 {
+						t.Errorf("%s opens the editor scrolled to %v, want its top", button, y)
+					}
+					if got := app.FindMounted("id:habit-name").Text; got != name {
+						t.Errorf("%s opens the editor on %q, want %q", button, got, name)
+					}
+				}
+				leave := func() {
+					app.Press("id:habit-cancel")
+					app.Advance(settle)
+				}
+				open("habit-read-edit", "Read")
+				app.Type("id:habit-name", "Changed")
+				app.ScrollIntoView("id:habit-delete")
+				if y := scrollOf(t, app, "id:habit-name").Offset.Y; y <= 0 {
+					t.Fatalf("the editor is scrolled to %v, want down", y)
+				}
+				leave()
+				open("habit-water-edit", "Drink water")
+				app.ScrollIntoView("id:habit-delete")
+				leave()
+				open("new-habit", "")
+			}, nsgotest.Storage(seed(t, "en")))
+		})
+	}
+}
